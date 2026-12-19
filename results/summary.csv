@@ -1,0 +1,4 @@
+Method,Best (mm),Mean (mm),Sample SD (mm),Mean run time (s),On time (out of 10)
+ACO,794.85*,795.63*,2.11*,0.824,10
+PSO,804.35,1054.58,110.20,0.073*,1
+GA,896.42,996.18,75.41,0.090,1

@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PCB drilling route dashboard</title>
+<meta name="claude:search" content="An interactive results dashboard for a PCB drilling route optimisation study comparing ant colony optimisation, particle swarm optimisation and a genetic algorithm against a nearest neighbour baseline. A 3D drilling machine animates each route over a sage green circuit board, with convergence and trial charts, a comparison with other search methods, recorded route clips and a production verdict. Soft cream and sage design with an orange accent.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf0f2,#1c1517);--bg2:light-dark(#f6e3e8,#241b1e);--card:light-dark(#ffffffd9,#2a2023cc);
+--ink:light-dark(#2a1f23,#f1e8ea);--mute:light-dark(#6e5c62,#b7a7ac);--line:light-dark(#edd3da,#3d2e33);
+--acc:#e86a33;--aco:#e86a33;--pso:light-dark(#4f86b0,#79a9d1);--ga:light-dark(#b0698f,#d494b6);--nn:light-dark(#8a8f98,#9aa0a8);
+--sage:light-dark(#f7dfe5,#33252a);--ok:light-dark(#3d8a5a,#6cc08a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip;
+background-image:radial-gradient(light-dark(#efcfd7,#36282c) 1px,transparent 1px);background-size:22px 22px}
+h1,h2,h3{line-height:1.08;margin:0;font-weight:700;letter-spacing:-.01em}
+h1{font-size:clamp(32px,4.2vw,50px)}h2{font-size:clamp(26px,3vw,38px)}h3{font-size:18px}
+p{margin:0}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:20px;padding:12px max(5vw,16px);max-width:none}
+nav b{font-size:16px;white-space:nowrap}
+.scroll{overflow-x:auto;display:flex;gap:4px;scrollbar-width:none}
+.scroll a{flex:none;color:var(--mute);text-decoration:none;padding:8px 12px;border-radius:99px;font-size:15px}
+.scroll a:hover{background:var(--sage);color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;backdrop-filter:blur(6px)}
+.lead{color:var(--mute);font-size:17px;max-width:62ch}
+.sub{color:var(--mute);font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:stretch}
+.hero .txt{display:flex;flex-direction:column;gap:20px;justify-content:center}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpi{padding:14px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.kpi strong{display:block;font-size:clamp(20px,1.75vw,25px);line-height:1.1;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--mute)}
+.kpi.win strong{color:var(--acc)}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pick button{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);text-align:left}
+.pick button i{width:10px;height:10px;border-radius:50%;flex:none}
+.pick button span{flex:1}
+.pick button small{color:var(--mute);font-size:13px}
+.pick button[aria-pressed=true]{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset;background:color-mix(in srgb,var(--c) 10%,var(--card))}
+.stage{position:relative;min-height:520px;border-radius:22px;overflow:hidden;
+background:radial-gradient(120% 90% at 50% 0%,light-dark(#ffffff,#2b2226),light-dark(#f6e0e6,#181214));border:1px solid var(--line)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#gl:active{cursor:grabbing}
+.pill{position:absolute;left:14px;top:14px;right:14px;display:flex;flex-wrap:wrap;gap:0;width:max-content;max-width:calc(100% - 28px);
+background:light-dark(#ffffffe6,#1c1f22e6);border:1px solid var(--line);border-radius:16px;font-size:14px;overflow:hidden;backdrop-filter:blur(8px)}
+.pill span{padding:7px 12px;white-space:nowrap}
+.pill b{font-variant-numeric:tabular-nums}
+.ctrl{position:absolute;left:14px;right:14px;bottom:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ctrl button{min-height:44px;min-width:44px;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:light-dark(#ffffffe6,#1c1f22e6);backdrop-filter:blur(8px);font-size:14px}
+.ctrl button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ctrl .hint{margin-left:auto;font-size:13px;color:var(--mute);background:light-dark(#ffffffb0,#1c1f22b0);padding:6px 10px;border-radius:99px}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+
+/* problem */
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:22px}
+.fact{padding:16px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.fact strong{display:block;font-size:24px;line-height:1.1}
+.fact span{font-size:13px;color:var(--mute)}
+.eq{display:grid;gap:10px}
+.eq div{padding:14px 16px;border-radius:14px;background:var(--sage);font-size:16px}
+.eq code{font:500 16px/1.5 "DM Sans",sans-serif}
+.eq small{display:block;color:var(--mute);font-size:13px}
+
+/* process */
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:26px;counter-reset:s}
+.step{padding:18px;border-radius:16px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.step svg{width:56px;height:56px}
+.step p{font-size:15px;color:var(--mute)}
+.split{margin-top:28px;display:grid;gap:14px}
+.srow{display:grid;grid-template-columns:150px minmax(0,1fr) 92px;gap:12px;align-items:center;font-size:14px}
+.sbar{display:flex;height:34px;border-radius:10px;overflow:hidden}
+.sbar div{display:flex;align-items:center;padding-left:10px;font-size:13px;white-space:nowrap;overflow:hidden;color:#fff}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* algorithms */
+.algos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:26px}
+.algo{padding:20px;border-radius:18px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+.algo header{display:flex;align-items:center;gap:10px}
+.algo header i{width:12px;height:12px;border-radius:50%}
+.algo p{font-size:15px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{font-size:13px;padding:4px 9px;border-radius:99px;background:var(--sage)}
+.big{font-size:30px;font-weight:700;line-height:1}
+.algo.win{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.chart{width:100%;display:block}
+.chart text{font:13px "DM Sans",sans-serif;fill:var(--mute)}
+.panel{margin-top:22px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:11px 10px;text-align:right;border-bottom:1px solid var(--line);font-size:15px}
+th{font-weight:500;color:var(--mute);font-size:13px}
+th:first-child,td:first-child{text-align:left}
+td.b{color:var(--acc);font-weight:700}
+
+/* compare */
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+.note{padding:16px 18px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:15px}
+.note b{display:block;margin-bottom:4px}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--sage);color:var(--mute);margin-left:6px;vertical-align:2px}
+
+/* clips */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 14px}
+.tabs button{min-height:44px;padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:var(--card)}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+video{width:100%;border-radius:18px;border:1px solid var(--line);background:#fff;display:block;aspect-ratio:16/9}
+
+/* verdict */
+.verdict{background:var(--ink);color:var(--bg);border-radius:26px;padding:clamp(24px,4vw,48px);display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px}
+.verdict .lead{color:color-mix(in srgb,var(--bg) 75%,transparent)}
+.route{font-size:15px;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--bg) 10%,transparent);margin-top:16px;overflow-wrap:anywhere}
+.vk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:start}
+.vk div{padding:14px;border-radius:14px;background:color-mix(in srgb,var(--bg) 8%,transparent)}
+.vk strong{display:block;font-size:26px;line-height:1.1}
+.vk strong.a{color:var(--acc)}
+.vk span{font-size:13px;opacity:.75}
+.warn{margin-top:14px;padding:14px 16px;border-radius:14px;border:1px dashed color-mix(in srgb,var(--bg) 35%,transparent);font-size:15px}
+.who{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.who span,.who a{font-size:14px;padding:6px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none}
+.who .s{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.who .ph{color:var(--mute);border-style:dashed}
+.res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:24px}
+.res a,.res div.r{display:flex;flex-direction:column;gap:6px;padding:20px;border-radius:18px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;min-height:120px}
+.res a:hover{border-color:var(--acc)}
+.res b{font-size:18px}.res span{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.res .ph{border-style:dashed}
+.codebar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:22px 0 10px}
+.codebar button{min-height:44px;padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:var(--card)}
+.codebar button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.codebar #copy{margin-left:auto}
+pre.code{margin:0;background:#141517;color:#e6e6e3;border-radius:18px;padding:18px 20px;max-height:620px;overflow:auto;font:13.5px/1.6 ui-monospace,"Cascadia Code",Consolas,monospace;tab-size:4}
+pre.code .c{color:#8fb79a}pre.code .ln{color:#5d6168;user-select:none;display:inline-block;width:3.2em}
+@media(max-width:980px){.res{grid-template-columns:minmax(0,1fr)}}
+footer{padding:28px max(5vw,16px) 40px;color:var(--mute);font-size:13px;text-align:center}
+
+@media(max-width:980px){.hero,.grid2,.verdict{grid-template-columns:minmax(0,1fr)}.algos,.notes{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.stage{min-height:440px}}
+@media(max-width:600px){nav b{display:none}.pick{grid-template-columns:minmax(0,1fr)}.stage{min-height:560px}.ctrl button{padding:6px 11px;min-height:40px;min-width:40px}.facts,.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{grid-template-columns:minmax(0,1fr)}.srow{grid-template-columns:minmax(0,1fr) 80px}.srow .sbar{grid-column:1/-1;grid-row:2}.pill{font-size:12.5px;left:10px;top:10px;max-width:calc(100% - 20px)}.pill span{padding:4px 8px}.ctrl .hint{display:none}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav><div class="wrap"><b>PCB drilling route</b><div class="scroll">
+<a href="#problem">Problem</a><a href="#process">How drilling works</a><a href="#algorithms">ACO · PSO · GA</a><a href="#benchmark">Other AI methods</a><a href="#clips">Clips</a><a href="#verdict">Verdict</a><a href="#files">Code and report</a></div></div></nav>
+
+<section class="band"><div class="wrap hero">
+<div class="txt">
+<div class="who" id="who"></div>
+<h1>ACO finds the shortest drill path and finishes 480 boards in 114.39 min</h1>
+<p class="lead">Twenty holes, one drill head, one home point. Pick a route and watch the machine drill it in real time.</p>
+<div class="kpis">
+<div class="kpi win"><strong>794.85 mm</strong><span>ACO seed 1 travel</span></div>
+<div class="kpi"><strong>−23.88 %</strong><span>travel vs nearest neighbour</span></div>
+<div class="kpi win"><strong>5.61 min</strong><span>early on 120-min target</span></div>
+</div>
+<div class="pick" id="pick"></div>
+</div>
+<div class="stage" id="stage">
+<canvas id="gl" aria-label="3D drilling machine moving over the circuit board"></canvas>
+<div class="loading" id="loading">Loading 3D board…</div>
+<div class="pill" id="pill"></div>
+<div class="ctrl">
+<button id="play" aria-label="Pause">Pause</button>
+<button id="restart">Restart</button>
+<button data-sp="1" aria-pressed="true">1×</button><button data-sp="2" aria-pressed="false">2×</button><button data-sp="4" aria-pressed="false">4×</button>
+<button id="view">Top view</button>
+<span class="hint">Drag to rotate</span>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="problem" style="background:var(--bg2)"><div class="wrap grid2">
+<div>
+<h2>Problem: the plain route is 7.69 min too slow</h2>
+<p class="lead" style="margin-top:14px">A CNC drill starts at H (0, 0), drills all 20 holes once and comes back. Travel is the only part we can change, so the job is to find the shortest closed route.</p>
+<div class="facts">
+<div class="fact"><strong>20</strong><span>holes, 21 moves</span></div>
+<div class="fact"><strong>150 mm/s</strong><span>travel speed</span></div>
+<div class="fact"><strong>0.20 s</strong><span>drilling per hole</span></div>
+<div class="fact"><strong>5.00 s</strong><span>handling per board</span></div>
+<div class="fact"><strong>480</strong><span>boards in the order</span></div>
+<div class="fact"><strong>≤ 120 min</strong><span>deadline</span></div>
+</div>
+</div>
+<div class="eq">
+<div><code>L = Σ √((xᵢ₊₁ − xᵢ)² + (yᵢ₊₁ − yᵢ)²)</code><small>Route length (mm), H → 20 holes → H</small></div>
+<div><code>T<sub>cycle</sub> = L / 150 + 20 × 0.20 + 5.00</code><small>Cycle time (s/board)</small></div>
+<div><code>T<sub>batch</sub> = 480 × T<sub>cycle</sub> / 60 ≤ 120</code><small>Batch time (min). So any route ≤ 900 mm is on time.</small></div>
+<div><code>H → 1 → 2 → … → 20 → H = 1,938.44 mm</code><small>Numerical-order check. Routes with a duplicate or missing hole are rejected.</small></div>
+<div><code>Nearest neighbour = 1,044.19 mm → 127.69 min</code><small>Baseline, ties to lowest hole ID. Misses the deadline.</small></div>
+</div>
+</div></section>
+
+<section class="band" id="process"><div class="wrap">
+<h2>How PCB drilling works: travel is the only time we can cut</h2>
+<p class="lead" style="margin-top:14px">Every board goes through the same four steps. Drilling and handling are fixed, so a shorter route saves time on every single board.</p>
+<div class="steps" id="steps"></div>
+<div class="split">
+<div class="legend"><span><i style="background:var(--c1)"></i>Travel</span><span><i style="background:var(--c2)"></i>Drilling 4.00 s</span><span><i style="background:var(--c3)"></i>Handling 5.00 s</span></div>
+<div id="split"></div>
+<p class="sub">Travel falls 23.88 %, but the cycle only falls 10.41 %, because 9.00 s of each cycle is fixed drilling and handling.</p>
+</div>
+</div></section>
+
+<section class="band" id="algorithms" style="background:var(--bg2)"><div class="wrap">
+<h2>ACO wins on every count except speed</h2>
+<p class="lead" style="margin-top:14px">Each method had 10 trials (seeds 1–10) and exactly 3,000 route evaluations per trial.</p>
+<div class="algos" id="algos"></div>
+<div class="card panel">
+<h3>Mean best distance so far, 10 seeds</h3>
+<p class="sub">Lower is better. ACO drops under the 900 mm on-time line within the first few hundred evaluations.</p>
+<svg class="chart" id="conv" height="340" role="img" aria-label="Convergence chart"></svg>
+</div>
+<div class="card panel">
+<h3>Ten-trial summary</h3>
+<div class="scroll" style="display:block"><table class="stack"><thead><tr><th>Method</th><th>Best (mm)</th><th>Mean (mm)</th><th>Sample SD (mm)</th><th>Mean runtime (s)</th><th>On time (/10)</th></tr></thead><tbody id="sum"></tbody></table></div>
+<p class="sub" style="margin-top:10px">Runtimes from the laptop run, plots excluded. Orange marks the best value in each column.</p>
+</div>
+</div></section>
+
+<section class="band" id="benchmark"><div class="wrap">
+<h2>Against other AI methods, ACO is still the most consistent</h2>
+<p class="lead" style="margin-top:14px">Same 20 holes, same 3,000-evaluation budget, same seeds 1–10. Each dot is one trial.</p>
+<div class="card panel">
+<svg class="chart" id="strip" height="420" role="img" aria-label="Final distance for every trial by method"></svg>
+<p class="sub">Exact optimum checked by Held-Karp dynamic programming: 794.85 mm. ACO reached it in 8 of 10 trials. Extra methods were run for this dashboard only and are not part of the report tables.</p>
+</div>
+<div class="notes" id="notes"></div>
+</div></section>
+
+<section class="band" id="clips" style="background:var(--bg2)"><div class="wrap">
+<h2>Recorded route clips from animate.py</h2>
+<p class="lead" style="margin-top:14px">The same clips used in the video, one per route.</p>
+<div class="tabs" role="tablist" id="tabs"></div>
+<video id="vid" controls muted playsinline preload="metadata"></video>
+</div></section>
+
+<section class="band" id="verdict"><div class="wrap verdict">
+<div>
+<h2>Run the ACO seed 1 route for the 480-board order</h2>
+<p class="lead" style="margin-top:14px">It is the proven shortest route, it meets the deadline with 5.61 min to spare, and ACO found it in 8 of 10 trials. The extra 0.75 s of search time is nothing next to 13.30 min saved per batch.</p>
+<div class="route">H → 1 → 3 → 6 → 11 → 14 → 10 → 8 → 5 → 2 → 7 → 12 → 18 → 20 → 16 → 19 → 17 → 15 → 13 → 9 → 4 → H</div>
+<div class="warn"><b>Handling at 6.00 s/board:</b> ACO route takes 122.39 min and misses by 2.39 min (nearest neighbour 135.69 min). Route alone cannot save the order then; handling must stay near 5 s. The model also ignores axis acceleration, tool wear and bit changes, so real times will be a little longer.</div>
+</div>
+<div class="vk">
+<div><strong class="a">114.39 min</strong><span>batch time, ACO</span></div>
+<div><strong>127.69 min</strong><span>batch time, nearest neighbour</span></div>
+<div><strong class="a">14.299 s</strong><span>cycle per board, ACO</span></div>
+<div><strong>15.961 s</strong><span>cycle per board, nearest neighbour</span></div>
+<div><strong class="a">13.30 min</strong><span>saved per batch</span></div>
+<div><strong>−10.41 %</strong><span>cycle time change</span></div>
+</div>
+</div></section>
+<section class="band" id="files"><div class="wrap">
+<h2>Code and report, open to read</h2>
+<p class="lead" style="margin-top:14px">Full source as run for the results above. Select any line, or copy a whole file.</p>
+<div class="res" id="res"></div>
+<div class="codebar" role="tablist" id="codetabs"></div>
+<pre class="code" id="code" tabindex="0"></pre>
+</div></section>
+<footer id="foot"></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const D = {"holes":{"1":[10,65],"2":[10,160],"3":[15,90],"4":[20,25],"5":[20,120],"6":[35,75],"7":[40,165],"8":[50,120],"9":[60,30],"10":[65,135],"11":[75,75],"12":[80,165],"13":[100,15],"14":[100,120],"15":[120,15],"16":[130,100],"17":[135,65],"18":[135,165],"19":[150,65],"20":[150,170]},"routes":{"NN":{"tour":[4,9,13,15,17,19,16,14,10,8,5,3,6,1,11,12,7,2,18,20],"len":1044.1913243838326},"ACO":{"seed":1,"tour":[1,3,6,11,14,10,8,5,2,7,12,18,20,16,19,17,15,13,9,4],"len":794.8471554702493},"PSO":{"seed":2,"tour":[4,1,3,6,11,8,5,2,7,10,12,18,20,14,16,19,17,15,13,9],"len":804.3495211777009},"GA":{"seed":5,"tour":[1,8,10,11,6,3,5,2,7,12,14,16,18,20,19,17,15,13,9,4],"len":896.4232703475303}},"curves":{"ACO":[1236.68,940.73,880.56,848.43,836.19,827.51,817.54,816.97,816.8,814.07,810.11,807.39,804.4,804.18,803.99,803.99,803.99,803.99,800.71,800.71,800.71,800.49,800.49,800.49,798.19,798.07,798.07,798.07,798.07,798.07,798.07,797.09,797.09,797.09,797.09,797.09,796.98,796.65,796.65,796.65,796.65,796.65,796.54,796.54,796.54,796.54,796.54,796.42,796.42,796.42,796.42,796.42,796.42,796.42,796.42,796.42,796.42,796.42,796.42,796.3,796.2,796.2,796.2,796.08,796.08,796.08,796.08,796.08,796.08,796.08,796.08,796.08,796.08,796.08,796.08,796.08,796.08,796.08,796.08,796.08,795.86,795.86,795.86,795.86,795.86,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63,795.63],"PSO":[2062.93,1751.15,1645.8,1601.49,1586.22,1545.13,1505.44,1478.54,1460.26,1426.26,1417.42,1404.95,1402.48,1397.69,1372.02,1368.57,1356.5,1355.65,1354.16,1345.13,1309.53,1304.28,1295.62,1279.66,1279.66,1278.28,1267.24,1259.54,1240.13,1237.14,1233.89,1221.55,1215.62,1211.27,1204.26,1202.26,1192.74,1187.97,1174.51,1173.0,1167.21,1167.21,1167.21,1166.14,1166.14,1165.51,1154.02,1147.59,1147.59,1147.59,1147.59,1147.23,1145.94,1144.26,1131.85,1122.14,1110.81,1110.81,1110.81,1108.28,1104.79,1102.23,1102.23,1102.23,1099.78,1099.48,1099.48,1093.38,1084.95,1084.95,1084.95,1084.95,1082.67,1082.65,1082.65,1082.38,1080.53,1077.96,1077.96,1077.96,1077.2,1077.2,1077.2,1077.2,1077.2,1077.2,1077.06,1076.3,1076.3,1074.11,1070.58,1070.58,1069.42,1069.42,1069.42,1069.42,1067.71,1061.43,1061.43,1061.43,1061.43,1061.18,1060.29,1060.29,1058.67,1056.49,1056.49,1056.49,1056.49,1056.49,1056.49,1056.49,1056.49,1056.49,1056.49,1056.49,1056.49,1055.46,1055.46,1054.58,1054.58],"GA":[2010.13,1703.2,1671.98,1636.41,1589.84,1548.36,1540.61,1501.98,1484.49,1433.07,1404.12,1377.82,1373.88,1360.68,1356.27,1352.11,1333.35,1313.07,1287.47,1261.62,1259.73,1238.46,1236.53,1228.09,1227.19,1226.01,1216.34,1206.99,1198.37,1188.81,1182.67,1178.86,1175.7,1167.67,1160.73,1157.17,1146.34,1139.11,1137.62,1122.1,1122.1,1103.53,1097.65,1096.27,1094.81,1090.38,1090.08,1090.08,1083.78,1083.71,1075.67,1071.28,1071.28,1068.28,1065.57,1064.04,1059.28,1059.28,1058.79,1055.06,1053.18,1050.68,1048.36,1048.24,1044.61,1041.27,1041.27,1035.23,1035.23,1034.69,1034.69,1034.31,1032.33,1032.33,1032.33,1031.44,1031.44,1031.44,1030.65,1028.77,1024.21,1023.22,1023.18,1023.18,1022.44,1020.26,1020.26,1020.26,1020.26,1016.33,1016.33,1011.89,1011.89,1011.47,1011.47,1010.37,1009.79,1009.54,1008.29,1008.29,1008.18,1008.18,1008.18,1008.18,1008.18,1008.18,1008.18,1006.6,1006.6,1006.22,1003.36,1003.36,1003.36,1003.36,1003.36,1003.36,1003.36,999.12,996.18,996.18,996.18]},"idx":[0,25,50,75,100,125,150,175,200,225,250,275,300,325,350,375,400,425,450,475,500,525,550,575,600,625,650,675,700,725,750,775,800,825,850,875,900,925,950,975,1000,1025,1050,1075,1100,1125,1150,1175,1200,1225,1250,1275,1300,1325,1350,1375,1400,1425,1450,1475,1500,1525,1550,1575,1600,1625,1650,1675,1700,1725,1750,1775,1800,1825,1850,1875,1900,1925,1950,1975,2000,2025,2050,2075,2100,2125,2150,2175,2200,2225,2250,2275,2300,2325,2350,2375,2400,2425,2450,2475,2500,2525,2550,2575,2600,2625,2650,2675,2700,2725,2750,2775,2800,2825,2850,2875,2900,2925,2950,2975,2999],"runs":{"ACO":[794.85,794.85,794.85,794.85,794.85,794.85,801.56,796.0,794.85,794.85],"PSO":[1121.3,804.35,1117.75,1171.01,1063.85,1115.29,1042.98,1130.48,932.33,1046.49],"GA":[1189.49,990.92,1003.41,965.01,896.42,946.87,984.66,993.11,1006.71,985.2]},"extra":{"Random search":[1434.12,1451.24,1431.64,1349.77,1426.05,1380.58,1467.99,1329.52,1487.3,1502.66],"2-opt hill climb":[839.11,794.85,845.19,794.85,830.85,817.79,794.85,839.11,848.49,830.85],"Simulated annealing":[794.85,820.93,810.45,810.45,802.11,813.63,810.45,822.4,801.56,818.39],"Tabu search":[813.08,818.15,832.17,831.69,803.26,812.89,817.79,819.96,806.79,811.93]},"extraStats":{"Random search":{"best":1329.52,"mean":1426.09,"sd":57.07,"on_time":0,"runtime":0.038,"runs":[1434.12,1451.24,1431.64,1349.77,1426.05,1380.58,1467.99,1329.52,1487.3,1502.66]},"2-opt hill climb":{"best":794.85,"mean":823.59,"sd":21.57,"on_time":10,"runtime":0.042,"runs":[839.11,794.85,845.19,794.85,830.85,817.79,794.85,839.11,848.49,830.85]},"Simulated annealing":{"best":794.85,"mean":810.52,"sd":8.93,"on_time":10,"runtime":0.046,"runs":[794.85,820.93,810.45,810.45,802.11,813.63,810.45,822.4,801.56,818.39]},"Tabu search":{"best":803.26,"mean":816.77,"sd":9.47,"on_time":10,"runtime":0.045,"runs":[813.08,818.15,832.17,831.69,803.26,812.89,817.79,819.96,806.79,811.93]}},"opt":794.8471554702493};
+const CODE = {"main.py": "# KKMM4843 - PCB drilling route: NN baseline vs ACO, PSO and GA\nimport csv\nimport json\nimport math\nimport os\nimport platform\nimport sys\nimport time\n\nimport numpy as np\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\n\n# hole coordinates in mm (TSPLIB pcb442 subset, scaled 0.05 mm/unit)\nHOLES = {\n    1: (10, 65), 2: (10, 160), 3: (15, 90), 4: (20, 25), 5: (20, 120),\n    6: (35, 75), 7: (40, 165), 8: (50, 120), 9: (60, 30), 10: (65, 135),\n    11: (75, 75), 12: (80, 165), 13: (100, 15), 14: (100, 120), 15: (120, 15),\n    16: (130, 100), 17: (135, 65), 18: (135, 165), 19: (150, 65), 20: (150, 170),\n}\nHOME = (0, 0)\nN = len(HOLES)\nIDS = list(range(1, N + 1))\n\n# machine settings\nSPEED = 150.0       # mm/s\nDRILL = 0.20        # s per hole\nHANDLING = 5.00     # s per board\nHANDLING_TEST = 6.00\nBOARDS = 480\nDEADLINE = 120.0    # min\n\nBUDGET = 3000\nSEEDS = range(1, 11)\nOUT = \"results\"\n\n# node 0 = home, nodes 1..20 = holes\npts = np.array([HOME] + [HOLES[i] for i in IDS], dtype=float)\ndist = np.sqrt(((pts[:, None, :] - pts[None, :, :]) ** 2).sum(axis=2))\n\n\ndef check_route(tour):\n    dup = sorted({h for h in tour if list(tour).count(h) > 1})\n    missing = sorted(set(IDS) - set(tour))\n    extra = sorted(set(tour) - set(IDS))\n    if dup or missing or extra or len(tour) != N:\n        raise ValueError(f\"invalid route: duplicate {dup}, missing {missing}, unknown {extra}\")\n\n\ndef route_length(tour):\n    check_route(tour)\n    path = [0] + list(tour) + [0]\n    return sum(dist[a, b] for a, b in zip(path[:-1], path[1:]))\n\n\ndef cycle_time(length, handling=HANDLING):\n    return length / SPEED + N * DRILL + handling\n\n\ndef batch_time(length, handling=HANDLING):\n    return BOARDS * cycle_time(length, handling) / 60.0\n\n\nclass Counter:\n    # counts every route evaluation and keeps best-so-far history\n    def __init__(self, budget=BUDGET):\n        self.budget = budget\n        self.n = 0\n        self.best_len = math.inf\n        self.best_tour = None\n        self.history = []\n\n    def left(self):\n        return self.budget - self.n\n\n    def eval(self, tour):\n        if self.n >= self.budget:\n            raise RuntimeError(\"evaluation budget used up\")\n        length = route_length(tour)\n        self.n += 1\n        if length < self.best_len:\n            self.best_len = length\n            self.best_tour = list(tour)\n        self.history.append(self.best_len)\n        return length\n\n\ndef nearest_neighbour():\n    tour, cur = [], 0\n    left = set(IDS)\n    while left:\n        # min over (distance, id) so ties go to the lowest hole ID\n        nxt = min(left, key=lambda h: (dist[cur, h], h))\n        tour.append(nxt)\n        left.remove(nxt)\n        cur = nxt\n    return tour\n\n\n# ---------- ACO ----------\nACO = dict(ants=20, alpha=1.0, beta=3.0, rho=0.10, q=100.0, elite=1.0)\n\n\ndef aco(seed, p=ACO):\n    rng = np.random.default_rng(seed)\n    cnt = Counter()\n    eta = np.zeros_like(dist)\n    eta[dist > 0] = 1.0 / dist[dist > 0]\n    nn_len = route_length(nearest_neighbour())\n    tau = np.full(dist.shape, p[\"ants\"] / nn_len)   # usual tau0 = m / L_nn\n\n    while cnt.left() > 0:\n        tours = []\n        for _ in range(min(p[\"ants\"], cnt.left())):\n            cur, tour = 0, []\n            unvisited = list(IDS)\n            while unvisited:\n                cand = np.array(unvisited)\n                w = tau[cur, cand] ** p[\"alpha\"] * eta[cur, cand] ** p[\"beta\"]\n                nxt = int(rng.choice(cand, p=w / w.sum()))\n                tour.append(nxt)\n                unvisited.remove(nxt)\n                cur = nxt\n            tours.append((tour, cnt.eval(tour)))\n\n        tau *= (1 - p[\"rho\"])  # evaporation\n        for tour, length in tours:\n            path = [0] + tour + [0]\n            for a, b in zip(path[:-1], path[1:]):\n                tau[a, b] += p[\"q\"] / length\n                tau[b, a] += p[\"q\"] / length\n        # extra deposit on best-so-far tour\n        path = [0] + cnt.best_tour + [0]\n        for a, b in zip(path[:-1], path[1:]):\n            tau[a, b] += p[\"elite\"] * p[\"q\"] / cnt.best_len\n            tau[b, a] += p[\"elite\"] * p[\"q\"] / cnt.best_len\n    return cnt\n\n\n# ---------- PSO ----------\nPSO = dict(particles=30, w=0.72, c1=1.49, c2=1.49, vmax=0.5)\n\n\ndef decode(keys):\n    # ascending keys, ties broken by hole ID (lexsort uses last key first)\n    order = np.lexsort((np.array(IDS), keys))\n    return [IDS[i] for i in order]\n\n\ndef pso(seed, p=PSO):\n    rng = np.random.default_rng(seed)\n    cnt = Counter()\n    m = p[\"particles\"]\n    x = rng.random((m, N))\n    vel = rng.uniform(-p[\"vmax\"], p[\"vmax\"], (m, N))\n    fit = np.array([cnt.eval(decode(k)) for k in x])\n    pbest, pbest_fit = x.copy(), fit.copy()\n    g = int(np.argmin(pbest_fit))\n    gbest, gbest_fit = pbest[g].copy(), pbest_fit[g]\n\n    while cnt.left() > 0:\n        for i in range(min(m, cnt.left())):\n            r1, r2 = rng.random(N), rng.random(N)\n            vel[i] = (p[\"w\"] * vel[i]\n                      + p[\"c1\"] * r1 * (pbest[i] - x[i])\n                      + p[\"c2\"] * r2 * (gbest - x[i]))\n            vel[i] = np.clip(vel[i], -p[\"vmax\"], p[\"vmax\"])\n            x[i] = x[i] + vel[i]\n            f = cnt.eval(decode(x[i]))\n            if f < pbest_fit[i]:\n                pbest[i], pbest_fit[i] = x[i].copy(), f\n                if f < gbest_fit:\n                    gbest, gbest_fit = x[i].copy(), f\n    return cnt\n\n\n# ---------- GA ----------\nGA = dict(pop=50, tour_k=3, pc=0.90, pm=0.20)\n\n\ndef order_crossover(p1, p2, rng):\n    a, b = sorted(rng.choice(N, 2, replace=False))\n    child = [None] * N\n    child[a:b + 1] = p1[a:b + 1]\n    kept = set(child[a:b + 1])\n    fill = [h for h in p2[b + 1:] + p2[:b + 1] if h not in kept]\n    pos = list(range(b + 1, N)) + list(range(0, a))\n    for i, h in zip(pos, fill):\n        child[i] = h\n    return child\n\n\ndef swap_mutation(tour, rng):\n    i, j = rng.choice(N, 2, replace=False)\n    tour[i], tour[j] = tour[j], tour[i]\n    return tour\n\n\ndef tournament(pop, fit, k, rng):\n    pick = rng.choice(len(pop), k, replace=False)\n    return pop[min(pick, key=lambda i: fit[i])]\n\n\ndef ga(seed, p=GA):\n    rng = np.random.default_rng(seed)\n    cnt = Counter()\n    pop = [list(rng.permutation(IDS)) for _ in range(p[\"pop\"])]\n    pop = [[int(h) for h in t] for t in pop]\n    fit = [cnt.eval(t) for t in pop]\n\n    while cnt.left() > 0:\n        kids, kid_fit = [], []\n        for _ in range(min(p[\"pop\"], cnt.left())):\n            p1 = tournament(pop, fit, p[\"tour_k\"], rng)\n            p2 = tournament(pop, fit, p[\"tour_k\"], rng)\n            child = order_crossover(p1, p2, rng) if rng.random() < p[\"pc\"] else list(p1)\n            if rng.random() < p[\"pm\"]:\n                child = swap_mutation(child, rng)\n            kids.append(child)\n            kid_fit.append(cnt.eval(child))\n        # (mu + lambda) survival: keep the best pop from parents + children\n        allp, allf = pop + kids, fit + kid_fit\n        keep = np.argsort(allf, kind=\"stable\")[:p[\"pop\"]]\n        pop = [allp[i] for i in keep]\n        fit = [allf[i] for i in keep]\n    return cnt\n\n\nMETHODS = {\"ACO\": aco, \"PSO\": pso, \"GA\": ga}\nSETTINGS = {\"ACO\": ACO, \"PSO\": PSO, \"GA\": GA}\n\n\ndef fmt_route(tour):\n    return \"H-\" + \"-\".join(str(h) for h in tour) + \"-H\"\n\n\ndef validation():\n    print(\"Model check\")\n    num = route_length(IDS)\n    print(f\"  Numerical order H-1-2-...-20-H = {num:.2f} mm (expected 1,938.44 mm)\")\n    assert round(num, 2) == 1938.44\n    bad = {\n        \"duplicate (hole 5 twice, no 6)\": [1, 2, 3, 4, 5, 5] + list(range(7, 21)),\n        \"missing (hole 20 left out)\": list(range(1, 20)),\n    }\n    for name, tour in bad.items():\n        try:\n            route_length(tour)\n            print(f\"  {name}: ACCEPTED  <- should not happen\")\n        except ValueError as e:\n            print(f\"  {name}: rejected -> {e}\")\n    return num\n\n\ndef main():\n    os.makedirs(OUT, exist_ok=True)\n    print(\"PCB drilling optimisation - KKMM4843\")\n    print(f\"Target: {BOARDS} boards in <= {DEADLINE:.0f} min | travel {SPEED:.0f} mm/s, \"\n          f\"drill {DRILL:.2f} s/hole, handling {HANDLING:.2f} s/board\")\n    print(f\"Budget: {BUDGET} route evaluations per trial | seeds {SEEDS.start}-{SEEDS.stop - 1}\")\n    for m, s in SETTINGS.items():\n        print(f\"  {m} settings: {s}\")\n    print()\n\n    num_len = validation()\n\n    nn = nearest_neighbour()\n    nn_len = route_length(nn)\n    print(\"\\nNearest neighbour baseline (outside budget)\")\n    print(f\"  {fmt_route(nn)}\")\n    print(f\"  {nn_len:.2f} mm | {cycle_time(nn_len):.2f} s/board | {batch_time(nn_len):.2f} min\\n\")\n\n    records, curves = [], {}\n    print(f\"{'Method':<6}{'Seed':>5}{'Evals':>7}{'Best (mm)':>11}{'Cycle (s)':>11}\"\n          f\"{'Batch (min)':>13}{'On time':>9}{'Run (s)':>9}\")\n    for m, fn in METHODS.items():\n        curves[m] = []\n        for seed in SEEDS:\n            t0 = time.perf_counter()\n            cnt = fn(seed)\n            run = time.perf_counter() - t0\n            assert cnt.n == BUDGET, f\"{m} seed {seed} used {cnt.n} evals\"\n            L = cnt.best_len\n            rec = dict(method=m, seed=seed, evals=cnt.n, best_mm=L,\n                       cycle_s=cycle_time(L), batch_min=batch_time(L),\n                       on_time=batch_time(L) <= DEADLINE, runtime_s=run,\n                       route=fmt_route(cnt.best_tour), tour=[int(h) for h in cnt.best_tour])\n            records.append(rec)\n            curves[m].append(cnt.history)\n            print(f\"{m:<6}{seed:>5}{cnt.n:>7}{L:>11.2f}{rec['cycle_s']:>11.3f}\"\n                  f\"{rec['batch_min']:>13.2f}{'Yes' if rec['on_time'] else 'No':>9}{run:>9.3f}\")\n\n    with open(f\"{OUT}/trials.csv\", \"w\", newline=\"\") as f:\n        cols = [\"method\", \"seed\", \"evals\", \"best_mm\", \"cycle_s\", \"batch_min\",\n                \"on_time\", \"runtime_s\", \"route\"]\n        wr = csv.DictWriter(f, fieldnames=cols, extrasaction=\"ignore\")\n        wr.writeheader()\n        wr.writerows(records)\n\n    # summary per method\n    summary = {}\n    for m in METHODS:\n        d = np.array([r[\"best_mm\"] for r in records if r[\"method\"] == m])\n        rt = np.array([r[\"runtime_s\"] for r in records if r[\"method\"] == m])\n        ok = sum(r[\"on_time\"] for r in records if r[\"method\"] == m)\n        summary[m] = dict(best=d.min(), mean=d.mean(), sd=d.std(ddof=1),\n                          runtime=rt.mean(), on_time=ok)\n\n    # proposed route: shortest overall, ties -> lower method mean, then lower seed\n    best = min(records, key=lambda r: (round(r[\"best_mm\"], 9), summary[r[\"method\"]][\"mean\"], r[\"seed\"]))\n    win = best[\"method\"]\n\n    print(\"\\nTable 3: Results across ten trials per method (* = best value in column)\")\n    print(f\"{'Method':<8}{'Best (mm)':>12}{'Mean (mm)':>12}{'Sample SD (mm)':>16}\"\n          f\"{'Mean run time (s)':>19}{'On time (/10)':>15}\")\n    cols = [\"best\", \"mean\", \"sd\", \"runtime\"]\n    star = {c: min(summary, key=lambda m: summary[m][c]) for c in cols}\n    star[\"on_time\"] = max(summary, key=lambda m: summary[m][\"on_time\"])\n    rows = []\n    for m, s in summary.items():\n        cell = [f\"{s[c]:.2f}\" + (\"*\" if star[c] == m else \"\") for c in [\"best\", \"mean\", \"sd\"]]\n        cell.append(f\"{s['runtime']:.3f}\" + (\"*\" if star[\"runtime\"] == m else \"\"))\n        cell.append(f\"{s['on_time']}\")\n        rows.append([m] + cell)\n        print(f\"{m:<8}{cell[0]:>12}{cell[1]:>12}{cell[2]:>16}{cell[3]:>19}{cell[4]:>15}\")\n    with open(f\"{OUT}/summary.csv\", \"w\", newline=\"\") as f:\n        wr = csv.writer(f)\n        wr.writerow([\"Method\", \"Best (mm)\", \"Mean (mm)\", \"Sample SD (mm)\",\n                     \"Mean run time (s)\", \"On time (out of 10)\"])\n        wr.writerows(rows)\n\n    # production comparison\n    L = best[\"best_mm\"]\n    save_pct = (L - nn_len) / nn_len * 100\n    cyc_pct = (cycle_time(L) - cycle_time(nn_len)) / cycle_time(nn_len) * 100\n    saved_min = batch_time(nn_len) - batch_time(L)\n    print(f\"\\nProposed route: {win}, seed {best['seed']}\")\n    print(f\"  {best['route']}\")\n    print(\"\\nTable 1: Nearest neighbour vs proposed route (5.00 s handling)\")\n    print(f\"{'Measure':<28}{'Nearest neighbour':>20}{'Proposed (' + win + ' s' + str(best['seed']) + ')':>20}\")\n    print(f\"{'Travel per board (mm)':<28}{nn_len:>20.2f}{L:>20.2f}\")\n    print(f\"{'Cycle time (s/board)':<28}{cycle_time(nn_len):>20.3f}{cycle_time(L):>20.3f}\")\n    print(f\"{'Batch time (min)':<28}{batch_time(nn_len):>20.2f}{batch_time(L):>20.2f}\")\n    yn = lambda v: \"Yes\" if v <= DEADLINE else \"No\"\n    print(f\"{'Meets 120-minute target?':<28}{yn(batch_time(nn_len)):>20}{yn(batch_time(L)):>20}\")\n    print(f\"  Change in travel: {save_pct:+.2f} %   change in cycle time: {cyc_pct:+.2f} %\")\n    print(f\"  Minutes saved per batch: {saved_min:.2f} min\")\n    print(f\"  Proposed route finishes {DEADLINE - batch_time(L):.2f} min \"\n          f\"{'early' if batch_time(L) <= DEADLINE else 'late'}\")\n\n    print(f\"\\nHandling-time test ({HANDLING_TEST:.2f} s/board)\")\n    for name, length in [(\"Nearest neighbour\", nn_len), (f\"Proposed ({win} seed {best['seed']})\", L)]:\n        b6 = batch_time(length, HANDLING_TEST)\n        print(f\"  {name:<28} {cycle_time(length, HANDLING_TEST):.3f} s/board  {b6:.2f} min  \"\n              f\"-> {'meets' if b6 <= DEADLINE else 'misses'} 120 min by {abs(DEADLINE - b6):.2f} min\")\n\n    # json for the animation script and the report\n    best_seed = {}\n    for m in METHODS:\n        r = min((r for r in records if r[\"method\"] == m), key=lambda r: (r[\"best_mm\"], r[\"seed\"]))\n        best_seed[m] = dict(seed=r[\"seed\"], length=r[\"best_mm\"], tour=r[\"tour\"])\n    info = dict(numerical_check=num_len, nn=dict(tour=nn, length=nn_len),\n                proposed=dict(method=win, seed=best[\"seed\"], length=L, tour=best[\"tour\"]),\n                best_per_method=best_seed, summary=summary,\n                python=sys.version.split()[0], numpy=np.__version__,\n                matplotlib=matplotlib.__version__, machine=platform.platform())\n    with open(f\"{OUT}/results.json\", \"w\") as f:\n        json.dump(info, f, indent=2, default=lambda o: o.item())\n\n    plot_convergence(curves, nn_len)\n    plot_boxplot(records, nn_len)\n    plot_routes(nn, nn_len, best)\n    print(f\"\\nSaved CSV, JSON and figures in ./{OUT}/\")\n    print(f\"Python {info['python']} | numpy {info['numpy']} | matplotlib {info['matplotlib']}\")\n\n\nCOLORS = {\"ACO\": \"#E86A33\", \"PSO\": \"#2A7FB8\", \"GA\": \"#3A9D5D\", \"NN\": \"#555555\"}\n\n\ndef plot_convergence(curves, nn_len):\n    fig, ax = plt.subplots(figsize=(8, 5))\n    x = np.arange(1, BUDGET + 1)\n    for m, runs in curves.items():\n        mean = np.mean(np.array(runs), axis=0)\n        ax.plot(x, mean, color=COLORS[m], lw=2, label=f\"{m} (mean of 10 seeds)\")\n        ax.plot(BUDGET, mean[-1], marker=\"o\", color=COLORS[m])\n        dy = -16 if m == \"GA\" else 6\n        ax.annotate(f\"{mean[-1]:.2f} mm\", (BUDGET, mean[-1]), xytext=(-70, dy),\n                    textcoords=\"offset points\", color=COLORS[m], fontsize=9)\n    ax.axhline(nn_len, color=COLORS[\"NN\"], ls=\"--\", lw=1.5,\n               label=f\"Nearest neighbour baseline ({nn_len:.2f} mm)\")\n    ax.set_xlim(0, BUDGET)\n    ax.set_xlabel(\"Evaluations\")\n    ax.set_ylabel(\"Mean best distance so far (mm)\")\n    ax.set_title(\"Figure 1: Convergence of ACO, PSO and GA (10 trials each, 3,000 evaluations)\")\n    ax.grid(alpha=0.3)\n    ax.legend()\n    fig.tight_layout()\n    fig.savefig(f\"{OUT}/fig1_convergence.png\", dpi=200)\n    plt.close(fig)\n\n\ndef plot_boxplot(records, nn_len):\n    fig, ax = plt.subplots(figsize=(7, 4.5))\n    data = [[r[\"best_mm\"] for r in records if r[\"method\"] == m] for m in METHODS]\n    bp = ax.boxplot(data, patch_artist=True)\n    ax.set_xticks(range(1, len(METHODS) + 1), list(METHODS))\n    for patch, m in zip(bp[\"boxes\"], METHODS):\n        patch.set_facecolor(COLORS[m])\n        patch.set_alpha(0.35)\n    rng = np.random.default_rng(0)\n    for i, d in enumerate(data, start=1):\n        ax.scatter(i + rng.uniform(-0.08, 0.08, len(d)), d, s=18, color=\"k\", zorder=3)\n    ax.axhline(nn_len, color=COLORS[\"NN\"], ls=\"--\", lw=1.5, label=f\"Nearest neighbour ({nn_len:.2f} mm)\")\n    ax.set_ylabel(\"Final best distance (mm)\")\n    ax.set_title(\"Figure 2: Spread of final best distances (seeds 1-10)\")\n    ax.grid(alpha=0.3, axis=\"y\")\n    ax.legend()\n    fig.tight_layout()\n    fig.savefig(f\"{OUT}/fig2_spread.png\", dpi=200)\n    plt.close(fig)\n\n\ndef draw_route(ax, tour, title, color):\n    path = [0] + list(tour) + [0]\n    xy = pts[path]\n    ax.plot(xy[:, 0], xy[:, 1], \"-\", color=color, lw=1.6, zorder=1)\n    for a, b in zip(path[:-1], path[1:]):\n        ax.annotate(\"\", xy=pts[b], xytext=pts[a],\n                    arrowprops=dict(arrowstyle=\"->\", color=color, lw=1.2))\n    ax.scatter(pts[1:, 0], pts[1:, 1], s=90, facecolor=\"white\", edgecolor=\"k\", zorder=2)\n    for h in IDS:\n        ax.text(*pts[h], str(h), ha=\"center\", va=\"center\", fontsize=7, zorder=3)\n    ax.scatter(*HOME, marker=\"*\", s=260, color=\"gold\", edgecolor=\"k\", zorder=4, label=\"Home H (0, 0)\")\n    ax.set_xlim(-10, 165)\n    ax.set_ylim(-10, 185)\n    ax.set_aspect(\"equal\")\n    ax.set_xlabel(\"x (mm)\")\n    ax.set_ylabel(\"y (mm)\")\n    ax.set_title(title, fontsize=10)\n    ax.grid(alpha=0.3)\n    ax.legend(loc=\"upper left\", fontsize=8)\n\n\ndef plot_routes(nn, nn_len, best):\n    fig, axes = plt.subplots(1, 2, figsize=(12, 6.5), sharex=True, sharey=True)\n    draw_route(axes[0], nn, f\"(a) Nearest neighbour: {nn_len:.2f} mm, \"\n               f\"{batch_time(nn_len):.2f} min\", COLORS[\"NN\"])\n    draw_route(axes[1], best[\"tour\"], f\"(b) Proposed {best['method']} seed {best['seed']}: \"\n               f\"{best['best_mm']:.2f} mm, {batch_time(best['best_mm']):.2f} min\", COLORS[best[\"method\"]])\n    fig.suptitle(\"Figure 3: Nearest neighbour baseline vs proposed route (matching axes)\")\n    fig.tight_layout()\n    fig.savefig(f\"{OUT}/fig3_route_compare.png\", dpi=200)\n    plt.close(fig)\n\n\nif __name__ == \"__main__\":\n    main()\n", "animate.py": "# drill-path animation clips for the video (reads results/results.json from main.py)\nimport json\nimport shutil\nimport sys\n\nimport numpy as np\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\nfrom matplotlib.animation import FuncAnimation, FFMpegWriter, PillowWriter\n\nfrom main import pts, IDS, HOME, SPEED, DRILL, HANDLING, cycle_time, OUT\n\nFPS = 30\nCLIP_SEC = 14          # screen length of each clip\nBG = \"#F7F6F2\"\nINK = \"#141517\"\nACCENT = {\"Nearest neighbour\": \"#555555\", \"ACO\": \"#E86A33\", \"PSO\": \"#2A7FB8\", \"GA\": \"#3A9D5D\"}\nplt.rcParams[\"font.family\"] = \"DejaVu Sans\"\n\n\ndef timeline(tour):\n    # machine-time events: travel at SPEED, then DRILL dwell at each hole\n    path = [0] + list(tour) + [0]\n    ev, t, d = [], 0.0, 0.0\n    for a, b in zip(path[:-1], path[1:]):\n        seg = float(np.hypot(*(pts[b] - pts[a])))\n        ev.append((\"move\", a, b, t, t + seg / SPEED, d, d + seg))\n        t += seg / SPEED\n        d += seg\n        if b != 0:\n            ev.append((\"drill\", b, b, t, t + DRILL, d, d))\n            t += DRILL\n    return ev, t, d\n\n\ndef state(ev, t):\n    # position, distance, holes done and current segment at machine time t\n    done = 0\n    for kind, a, b, t0, t1, d0, d1 in ev:\n        if t <= t1:\n            f = 0 if t1 == t0 else (t - t0) / (t1 - t0)\n            pos = pts[a] + f * (pts[b] - pts[a])\n            if kind == \"drill\":\n                return pts[b], d0, done + (1 if f >= 1 else 0), True\n            return pos, d0 + f * (d1 - d0), done, False\n        if kind == \"drill\":\n            done += 1\n    return pts[0], ev[-1][6], done, False\n\n\ndef make_clip(name, seed, tour, length, fname):\n    ev, t_end, d_end = timeline(tour)\n    hold = 1.5                    # seconds to hold the last frame\n    n = int((CLIP_SEC - hold) * FPS)\n    times = np.linspace(0, t_end, n)\n    times = np.concatenate([times, np.full(int(hold * FPS), t_end)])\n    color = ACCENT[name]\n    label = name if seed is None else f\"{name} | Seed {seed}\"\n\n    fig = plt.figure(figsize=(19.2, 10.8), dpi=100, facecolor=BG)\n    ax = fig.add_axes([0.05, 0.07, 0.55, 0.80], facecolor=\"white\")\n    ax.set_xlim(-10, 165)\n    ax.set_ylim(-10, 185)\n    ax.set_aspect(\"equal\")\n    ax.grid(alpha=0.25)\n    ax.set_xlabel(\"x (mm)\", fontsize=14)\n    ax.set_ylabel(\"y (mm)\", fontsize=14)\n    ax.tick_params(labelsize=12)\n\n    ax.plot(pts[[0] + list(tour) + [0], 0], pts[[0] + list(tour) + [0], 1],\n            color=color, lw=1, alpha=0.15, ls=\"--\")\n    holes = ax.scatter(pts[1:, 0], pts[1:, 1], s=260, facecolor=\"white\", edgecolor=INK, lw=1.5, zorder=3)\n    for h in IDS:\n        ax.text(*pts[h], str(h), ha=\"center\", va=\"center\", fontsize=10, zorder=4)\n    ax.scatter(*HOME, marker=\"*\", s=700, color=\"gold\", edgecolor=INK, zorder=5)\n    ax.text(4, -7, \"H (0, 0)\", fontsize=12, color=INK)\n    trail, = ax.plot([], [], color=color, lw=3, zorder=2)\n    head = ax.scatter([], [], s=320, marker=\"o\", facecolor=color, edgecolor=INK, zorder=6)\n\n    # right-hand panel\n    fig.text(0.64, 0.88, label, fontsize=34, weight=\"bold\", color=color)\n    fig.text(0.64, 0.83, \"PCB drilling route simulation\", fontsize=16, color=\"#666\")\n    pill = fig.text(0.06, 0.93, \"\", fontsize=16, color=INK, family=\"DejaVu Sans Mono\",\n                    bbox=dict(boxstyle=\"round,pad=0.7\", fc=\"white\", ec=\"#DDD\"))\n    big = fig.text(0.64, 0.42, \"\", fontsize=26, color=INK, linespacing=1.7)\n    status = fig.text(0.64, 0.30, \"\", fontsize=18, color=color, weight=\"bold\")\n    fig.text(0.64, 0.14, f\"Travel {SPEED:.0f} mm/s | Drill {DRILL:.2f} s/hole | Handling {HANDLING:.2f} s/board\",\n             fontsize=13, color=\"#666\")\n    fig.text(0.64, 0.10, f\"Final route length {length:.2f} mm | Cycle {cycle_time(length):.2f} s/board\",\n             fontsize=13, color=\"#666\")\n\n    def update(k):\n        t = times[k]\n        pos, d, done, drilling = state(ev, t)\n        # trail = all completed points + current position\n        xs, ys = [pts[0][0]], [pts[0][1]]\n        for kind, a, b, t0, t1, d0, d1 in ev:\n            if kind == \"move\" and t >= t1:\n                xs.append(pts[b][0]); ys.append(pts[b][1])\n        xs.append(pos[0]); ys.append(pos[1])\n        trail.set_data(xs, ys)\n        head.set_offsets([pos])\n        visited = set(tour[:done])\n        holes.set_facecolor([color if h in visited else \"white\" for h in IDS])\n        pill.set_text(f\"{label} | {d:7.2f} mm | {cycle_time(length):.2f} s/board | Holes: {done}/20\")\n        big.set_text(f\"Distance  {d:7.2f} mm\\nMachine clock  {t:5.2f} s\\n(travel + drilling)\\nHoles drilled  {done} / 20\")\n        if done == 20 and t >= t_end:\n            status.set_text(\"Back at H (0, 0)  -  board complete\")\n        elif done == 20:\n            status.set_text(\"Returning to H (0, 0) ...\")\n        elif drilling:\n            status.set_text(f\"Drilling hole {tour[done - 1] if done else tour[0]}\")\n        else:\n            status.set_text(\"Moving to next hole\")\n        return trail, head, holes, pill, big, status\n\n    anim = FuncAnimation(fig, update, frames=len(times), blit=False)\n    if shutil.which(\"ffmpeg\"):\n        anim.save(f\"{OUT}/{fname}.mp4\", writer=FFMpegWriter(fps=FPS, bitrate=6000))\n        print(f\"  saved {OUT}/{fname}.mp4\")\n    else:\n        anim.save(f\"{OUT}/{fname}.gif\", writer=PillowWriter(fps=15))\n        print(f\"  saved {OUT}/{fname}.gif (install ffmpeg for MP4)\")\n    plt.close(fig)\n\n\ndef main():\n    with open(f\"{OUT}/results.json\") as f:\n        res = json.load(f)\n    clips = [(\"Nearest neighbour\", None, res[\"nn\"][\"tour\"], res[\"nn\"][\"length\"], \"anim_1_nn\")]\n    for i, m in enumerate([\"ACO\", \"PSO\", \"GA\"], start=2):\n        b = res[\"best_per_method\"][m]\n        clips.append((m, b[\"seed\"], b[\"tour\"], b[\"length\"], f\"anim_{i}_{m.lower()}\"))\n    only = sys.argv[1:]  # e.g. python animate.py ACO\n    for name, seed, tour, length, fname in clips:\n        if only and not any(o.lower() in fname for o in only):\n            continue\n        print(f\"Rendering {name} {'' if seed is None else 'seed ' + str(seed)}\")\n        make_clip(name, seed, tour, length, fname)\n\n\nif __name__ == \"__main__\":\n    main()\n", "README.md": "# KKMM4843 PCB drilling - ACO, PSO, GA\n\n## Requirements\n- Python 3.10 or newer (tested on Python 3.13)\n- `pip install numpy matplotlib`\n- Optional for MP4 clips: ffmpeg on PATH (otherwise animate.py saves GIFs)\n\n## Run (VS Code terminal)\n```\npython main.py        # validation, NN baseline, 30 trials, tables, figures, CSV\npython animate.py     # drill-path clips for the video (run after main.py)\npython animate.py aco # render only one clip\n```\n\n## Outputs (results/)\n- trials.csv - all 30 trial records (method, seed, evals, best distance, cycle, batch, on time, runtime, route)\n- summary.csv - Table 3 (Best, Mean, Sample SD, Mean runtime, On time /10)\n- results.json - NN route, proposed route, best route per method, versions\n- fig1_convergence.png - Figure 1, mean best distance so far vs evaluations + NN line\n- fig2_spread.png - Figure 2, final distances per method (box plot)\n- fig3_route_compare.png - Figure 3, NN vs proposed route on matching axes\n- anim_1_nn / anim_2_aco / anim_3_pso / anim_4_ga (.mp4 or .gif) - video clips\n\nRuntimes depend on the computer, so rerun main.py on your own laptop and use those runtime numbers in the report. Distances are fixed by the seeds and will match.\n"};
+// edit these four lines to update the labels
+const INFO = {name:"Wong Ming Hui", matric:"A202101", subject:"KKMM4843 AI in Manufacturing", github:"https://github.com/Minghui2003/PCB_Drilling_ACO_PSO_GA_A202101", pdf:""};
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+document.getElementById("who").innerHTML = `<span class="s">${esc(INFO.subject)}</span><span>${esc(INFO.name)}</span>${INFO.matric?`<span>Matric no. ${esc(INFO.matric)}</span>`:`<span class="ph">Matric no. to be added</span>`}`
+ + (INFO.github?`<a href="${esc(INFO.github)}" target="_blank" rel="noopener">GitHub repo ↗</a>`:"") + (INFO.pdf?`<a href="${esc(INFO.pdf)}" target="_blank" rel="noopener">PDF report ↗</a>`:"") + `<a href="#files">Code</a>`;
+const card=(url,title,sub,ph)=>url?`<a href="${esc(url)}" target="_blank" rel="noopener"><b>${title} ↗</b><span>${esc(sub)}</span></a>`:`<div class="r ph"><b>${title}</b><span>${ph}</span></div>`;
+document.getElementById("res").innerHTML = card(INFO.github,"GitHub repository",INFO.github,"Link coming soon")
+ + card(INFO.pdf,"PDF report",INFO.pdf?"Full written report":"","Report coming soon")
+ + `<a href="#code"><b>Python source</b><span>main.py, animate.py and README.md, shown below</span></a>`;
+document.getElementById("foot").textContent = `${INFO.subject} · ${INFO.name}${INFO.matric?" · "+INFO.matric:""} · PCB drilling optimisation · hole layout from TSPLIB pcb442 subset`;
+{
+const tabs=document.getElementById("codetabs"), pre=document.getElementById("code"), names=Object.keys(CODE);
+let open=names[0];
+tabs.innerHTML=names.map((n,i)=>`<button role="tab" data-f="${esc(n)}" aria-selected="${i===0}">${esc(n)}</button>`).join("")+`<button id="copy">Copy file</button>`;
+const show=n=>{open=n; tabs.querySelectorAll("[data-f]").forEach(b=>b.setAttribute("aria-selected",b.dataset.f===n));
+  pre.innerHTML=CODE[n].split("\n").map((l,i)=>{let h=esc(l); const k=l.search(/(^|\s)#\s/); if(n.endsWith(".py")&&k>=0&&!/["']/.test(l.slice(k))) h=esc(l.slice(0,k))+`<span class="c">${esc(l.slice(k))}</span>`; return `<span class="ln">${i+1}</span>${h}`;}).join("\n");};
+tabs.addEventListener("click",e=>{const b=e.target.closest("button"); if(!b) return;
+  if(b.id==="copy"){ navigator.clipboard.writeText(CODE[open]).then(()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy file",1500);}).catch(()=>{b.textContent="Select and copy instead";}); }
+  else show(b.dataset.f);});
+show(open);
+}
+const M = {
+  NN:{name:"Nearest neighbour",short:"NN",c:"--nn",hex:0x8a8f98},
+  ACO:{name:"ACO",short:"ACO",c:"--aco",hex:0xe86a33},
+  PSO:{name:"PSO",short:"PSO",c:"--pso",hex:0x4f86b0},
+  GA:{name:"GA",short:"GA",c:"--ga",hex:0xb0698f}};
+const cyc = L => L/150 + 4 + 5, bat = L => 480*cyc(L)/60;
+const f2 = x => x.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.body).getPropertyValue(n).trim();
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// route picker
+let cur = "ACO";
+$("pick").innerHTML = Object.keys(M).map(k => {
+  const r = D.routes[k];
+  return `<button data-m="${k}" style="--c:var(${M[k].c})" aria-pressed="${k===cur}"><i style="background:var(${M[k].c})"></i><span>${M[k].name}${r.seed?" · seed "+r.seed:""}</span><small>${f2(r.len)} mm</small></button>`;
+}).join("");
+
+// process steps
+const ic = {
+ load:'<svg viewBox="0 0 56 56"><rect x="6" y="30" width="44" height="8" rx="2" fill="#9cbfa5"/><rect x="10" y="14" width="36" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M28 24v6" stroke="currentColor" stroke-width="2.5"/></svg>',
+ move:'<svg viewBox="0 0 56 56"><circle cx="12" cy="40" r="4" fill="#d9b26f"/><circle cx="44" cy="16" r="4" fill="#d9b26f"/><path d="M15 37 41 19" stroke="#e86a33" stroke-width="3" stroke-dasharray="4 4"/></svg>',
+ drill:'<svg viewBox="0 0 56 56"><rect x="20" y="6" width="16" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M28 24v14l-3 4h6l-3-4" fill="#e86a33" stroke="#e86a33" stroke-width="2"/><rect x="8" y="44" width="40" height="5" rx="2" fill="#9cbfa5"/></svg>',
+ home:'<svg viewBox="0 0 56 56"><circle cx="16" cy="40" r="7" fill="none" stroke="#e86a33" stroke-width="3"/><text x="16" y="44" font-size="10" text-anchor="middle" fill="currentColor" font-family="DM Sans" font-weight="700">H</text><path d="M44 14C40 30 30 38 24 40" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="m24 40 7-1-3-5" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>'};
+$("steps").innerHTML = [
+ ["load","Load board","Operator clamps a bare board. Fixed 5.00 s handling."],
+ ["move","Move to hole","Head travels in straight lines at 150 mm/s. This is what the route changes."],
+ ["drill","Drill","Spindle plunges and retracts, 0.20 s per hole, 4.00 s for 20 holes."],
+ ["home","Return to H","Head goes back to H (0, 0) so the next board can start."]
+].map(s => `<div class="step">${ic[s[0]]}<h3>${s[1]}</h3><p>${s[2]}</p></div>`).join("");
+
+// cycle split bars
+document.documentElement.style.setProperty("--c1","#e86a33");
+document.documentElement.style.setProperty("--c2","#8fae96");
+document.documentElement.style.setProperty("--c3","#c9c3b3");
+const maxC = cyc(D.routes.NN.len);
+$("split").innerHTML = [["Nearest neighbour",D.routes.NN.len],["ACO seed 1",D.routes.ACO.len]].map(([n,L]) => {
+  const t = L/150, w = x => (x/maxC*100).toFixed(2)+"%";
+  return `<div class="srow"><span>${n}</span><div class="sbar"><div style="width:${w(t)};background:var(--c1)">${t.toFixed(3)} s</div><div style="width:${w(4)};background:var(--c2)">4.00</div><div style="width:${w(5)};background:var(--c3);color:#3b3a35">5.00</div></div><b>${cyc(L).toFixed(3)} s</b></div>`;
+}).join("");
+
+// algorithm cards
+const S = {ACO:{best:794.85,mean:795.63,sd:2.11,rt:0.824,on:10},PSO:{best:804.35,mean:1054.58,sd:110.20,rt:0.073,on:1},GA:{best:896.42,mean:996.18,sd:75.41,rt:0.090,on:1}};
+const A = {
+ ACO:["Ants build routes hole by hole, picking the next hole by pheromone and closeness. Short routes leave more pheromone; old trails evaporate.",["20 ants","α 1","β 3","ρ 0.10","Q 100","elite deposit"]],
+ PSO:["Each particle holds 20 random keys. Sorting the keys gives the visit order. Particles fly toward their own best and the swarm's best.",["30 particles","w 0.72","c1 1.49","c2 1.49","vmax 0.5"]],
+ GA:["A population of routes breeds by tournament selection, order crossover and swap mutation. The best 50 of parents plus children survive.",["pop 50","tournament 3","OX 0.9","swap 0.2","(μ+λ)"]]};
+$("algos").innerHTML = Object.keys(A).map(k => `<div class="algo ${k==="ACO"?"win":""}"><header><i style="background:var(${M[k].c})"></i><h3>${k==="ACO"?"Ant colony":k==="PSO"?"Particle swarm":"Genetic algorithm"} (${k})</h3></header>
+<p>${A[k][0]}</p><div class="chips">${A[k][1].map(c=>`<span>${c}</span>`).join("")}</div>
+<div><div class="big" style="color:var(${M[k].c})">${f2(S[k].mean)} mm</div><span class="sub">mean of 10 · on time ${S[k].on}/10</span></div></div>`).join("");
+const minOf = key => Math.min(...Object.values(S).map(s=>s[key]));
+$("sum").innerHTML = Object.keys(S).map(k => { const s=S[k];
+  const td=(key,v)=>`<td class="${(key==="on"?s.on===10:s[key]===minOf(key))?"b":""}">${v}</td>`;
+  return `<tr><td><b style="color:var(${M[k].c})">●</b> ${k}</td>${td("best",f2(s.best))}${td("mean",f2(s.mean))}${td("sd",f2(s.sd))}${td("rt",s.rt.toFixed(3))}${td("on",s.on)}</tr>`;}).join("");
+
+// SVG helpers
+const ns = "http://www.w3.org/2000/svg";
+function el(p, tag, a, txt){ const e=document.createElementNS(ns,tag); for(const k in a) e.setAttribute(k,a[k]); if(txt!=null) e.textContent=txt; p.appendChild(e); return e; }
+
+function drawConv(){
+  const svg=$("conv"), W=svg.clientWidth, H=340, pl=52, pr=Math.min(150,W*0.26), pt=14, pb=36;
+  svg.innerHTML=""; svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  const y0=750,y1=2100, X=e=>pl+(e/3000)*(W-pl-pr), Y=v=>pt+(1-(v-y0)/(y1-y0))*(H-pt-pb);
+  const grid=css("--line");
+  [800,1000,1200,1400,1600,1800,2000].forEach(v=>{el(svg,"line",{x1:pl,x2:W-pr,y1:Y(v),y2:Y(v),stroke:grid});el(svg,"text",{x:pl-8,y:Y(v)+4,"text-anchor":"end"},v);});
+  [0,1000,2000,3000].forEach(e=>el(svg,"text",{x:X(e),y:H-12,"text-anchor":"middle"},e.toLocaleString("en-US")));
+  el(svg,"text",{x:(pl+W-pr)/2,y:H-0,"text-anchor":"middle"},"");
+  const ends=[];
+  const ref=(v,lab,col,dash)=>{el(svg,"line",{x1:pl,x2:W-pr,y1:Y(v),y2:Y(v),stroke:col,"stroke-dasharray":dash,"stroke-width":1.5});ends.push([lab,Y(v),null,col]);};
+  ref(D.routes.NN.len,"NN 1,044.19",css("--nn"),"6 5");
+  ref(900,"On time ≤ 900",css("--ok"),"2 4");
+  ["PSO","GA","ACO"].forEach(k=>{
+    const c=D.curves[k], d=c.map((v,i)=>(i?"L":"M")+X(D.idx[i]+1).toFixed(1)+" "+Y(v).toFixed(1)).join("");
+    el(svg,"path",{d,fill:"none",stroke:css(M[k].c),"stroke-width":k==="ACO"?3.5:2.5,"stroke-linejoin":"round"});
+    ends.push([k,Y(c[c.length-1]),c[c.length-1]]);
+  });
+  ends.sort((a,b)=>a[1]-b[1]);
+  for(let i=1;i<ends.length;i++) if(ends[i][1]-ends[i-1][1]<16) ends[i][1]=ends[i-1][1]+16;
+  for(let i=ends.length-2;i>=0;i--) if(ends[i+1][1]>H-pb+4){ends[i+1][1]=H-pb+4;} 
+  ends.forEach(([k,y,v,col])=>el(svg,"text",{x:W-pr+8,y:y+4,style:`fill:${col||css(M[k].c)};font-weight:${v==null?400:700}`},v==null?k:`${k} ${f2(v)}`));
+  el(svg,"text",{x:pl,y:H-0+0,"text-anchor":"start"},"");
+  el(svg,"text",{x:W-pr,y:H-12,"text-anchor":"end"},"");
+  el(svg,"text",{x:pl-44,y:pt+4},"mm");
+}
+function drawStrip(){
+  const svg=$("strip"), W=svg.clientWidth;
+  const rows=[["ACO",D.runs.ACO,M.ACO.c],["Simulated annealing",D.extra["Simulated annealing"],"--mute"],["Tabu search",D.extra["Tabu search"],"--mute"],["2-opt hill climb",D.extra["2-opt hill climb"],"--mute"],["GA",D.runs.GA,M.GA.c],["PSO",D.runs.PSO,M.PSO.c],["Random search",D.extra["Random search"],"--mute"]];
+  const lw=Math.min(170,W*0.34), pl=lw+10, pr=16, rh=50, pt=44, H=pt+rows.length*rh+34;
+  svg.setAttribute("height",H); svg.setAttribute("viewBox",`0 0 ${W} ${H}`); svg.innerHTML="";
+  const x0=780,x1=1520, X=v=>pl+(v-x0)/(x1-x0)*(W-pl-pr);
+  [800,1000,1200,1400].forEach(v=>{el(svg,"line",{x1:X(v),x2:X(v),y1:pt-6,y2:H-30,stroke:css("--line")});el(svg,"text",{x:X(v),y:H-10,"text-anchor":"middle"},v.toLocaleString("en-US")+" mm");});
+  el(svg,"line",{x1:X(900),x2:X(900),y1:pt-14,y2:H-30,stroke:css("--ok"),"stroke-dasharray":"2 4","stroke-width":2});
+  el(svg,"text",{x:X(900)+5,y:pt-16,style:`fill:${css("--ok")}`},"≤ 900 on time");
+  el(svg,"line",{x1:X(D.routes.NN.len),x2:X(D.routes.NN.len),y1:pt-14,y2:H-30,stroke:css("--nn"),"stroke-dasharray":"6 5","stroke-width":1.5});
+  el(svg,"text",{x:X(D.routes.NN.len)+5,y:pt-16,style:`fill:${css("--nn")}`},"NN");
+  rows.forEach(([n,v,c],i)=>{
+    const y=pt+i*rh+rh/2, col=css(c), main=["ACO","PSO","GA"].includes(n);
+    el(svg,"text",{x:lw,y:y-2,"text-anchor":"end",style:`fill:${main?col:css("--ink")};font-weight:${main?700:500};font-size:14px`},n);
+    const mean=v.reduce((a,b)=>a+b,0)/v.length;
+    el(svg,"text",{x:lw,y:y+15,"text-anchor":"end"},`mean ${f2(mean)}`);
+    el(svg,"line",{x1:X(Math.min(...v)),x2:X(Math.max(...v)),y1:y,y2:y,stroke:col,"stroke-opacity":.35,"stroke-width":6,"stroke-linecap":"round"});
+    v.forEach((d,j)=>el(svg,"circle",{cx:X(Math.min(d,x1)),cy:y+((j%3)-1)*5,r:5,fill:col,"fill-opacity":main?.85:.55}));
+    el(svg,"line",{x1:X(mean),x2:X(mean),y1:y-13,y2:y+13,stroke:css("--ink"),"stroke-width":2});
+  });
+}
+$("notes").innerHTML = [
+ ["ACO · best overall","Builds routes hole by hole using distance, so it suits drilling. Mean 795.63 mm, SD 2.11 mm, 10/10 on time."],
+ ["SA, tabu, 2-opt · close second","They all use 2-opt segment reversal, a move made for routing. All 10/10 on time, but means of 810–824 mm sit above ACO."],
+ ["GA · steady but slow to settle","OX and swap keep every route valid, yet 3,000 evaluations is only about 60 generations. Mean 996.18 mm, 1/10 on time."],
+ ["PSO · least reliable","Small key changes reshuffle the whole order, so the swarm jumps around. Seed 2 hit 804.35 mm, but SD is 110.20 mm."],
+ ["Random search · floor","3,000 random routes average 1,426 mm. The budget alone is not enough; the search method matters."],
+ ["What this means","For a fixed layout run once per order, pick the most consistent method. ACO gave the optimum with the smallest spread."]
+].map(n=>`<div class="note"><b>${n[0]}</b>${n[1]}</div>`).join("");
+
+const ro1=new ResizeObserver(()=>{drawConv();drawStrip();}); ro1.observe($("conv")); ro1.observe($("strip"));
+const mo=new MutationObserver(()=>{drawConv();drawStrip();}); mo.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{drawConv();drawStrip();});
+
+// clips
+const clips=[["Nearest neighbour","anim_1_nn.mp4"],["ACO seed 1","anim_2_aco.mp4"],["PSO seed 2","anim_3_pso.mp4"],["GA seed 5","anim_4_ga.mp4"]];
+$("tabs").innerHTML=clips.map((c,i)=>`<button role="tab" data-v="${i}" aria-selected="${i===1}">${c[0]}</button>`).join("");
+$("vid").src=clips[1][1];
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  $("tabs").querySelectorAll("button").forEach(x=>x.setAttribute("aria-selected",x===b));
+  const v=$("vid"); v.src=clips[+b.dataset.v][1]; v.play().catch(()=>{});});
+
+// ---------- 3D machine ----------
+const T = window.THREE, canvas=$("gl"), stage=$("stage");
+if(!T){ $("loading").textContent="3D view could not load. The charts below still work."; }
+else {
+$("loading").remove();
+const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=T.PCFSoftShadowMap;
+const scene=new T.Scene();
+const cam=new T.PerspectiveCamera(36,1,1,2000);
+scene.add(new T.HemisphereLight(0xffffff,0xe8cdd4,0.75));
+const sun=new T.DirectionalLight(0xffffff,0.7); sun.position.set(-120,260,160); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-160,right:160,top:160,bottom:-160,near:10,far:700});
+scene.add(sun);
+const P=(x,y,h=0)=>new T.Vector3(x-75,h,-(y-85));
+const TH=3;
+
+// board texture
+const cv=document.createElement("canvas"); cv.width=900; cv.height=1000; const g=cv.getContext("2d");
+const s=5, bx=x=>(x+15)*s, by=y=>(185-y)*s;
+g.fillStyle="#7fa88e"; g.fillRect(0,0,900,1000);
+let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+g.strokeStyle="#93b9a0"; g.lineWidth=6; g.lineCap="round"; g.lineJoin="round";
+const hs=Object.entries(D.holes);
+for(let i=0;i<26;i++){ const [,a]=hs[Math.floor(rnd()*20)], [,b]=hs[Math.floor(rnd()*20)];
+  g.beginPath(); g.moveTo(bx(a[0]),by(a[1])); g.lineTo(bx(b[0]),by(a[1])); g.lineTo(bx(b[0]),by(b[1])); g.globalAlpha=.55; g.stroke(); }
+g.globalAlpha=1;
+g.strokeStyle="#eef3ec"; g.lineWidth=4; g.strokeRect(14,14,872,972);
+g.fillStyle="#f4f7f2"; g.font="600 34px DM Sans, sans-serif";
+hs.forEach(([id,[x,y]])=>g.fillText(id,bx(x)+26,by(y)-14));
+g.font="700 40px DM Sans, sans-serif"; g.fillText("H",bx(0)+28,by(0)-18);
+g.font="500 26px DM Sans, sans-serif"; g.globalAlpha=.7; g.fillText("KKMM4843 · 20-hole test board",40,975); g.globalAlpha=1;
+const tex=new T.CanvasTexture(cv); tex.anisotropy=8;
+const side=new T.MeshStandardMaterial({color:0x6f9a80,roughness:.8});
+const board=new T.Mesh(new T.BoxGeometry(180,TH,200),[side,side,new T.MeshStandardMaterial({map:tex,roughness:.75}),side,side,side]);
+board.position.set(0,-TH/2,0); board.receiveShadow=true; board.castShadow=true; scene.add(board);
+const bed=new T.Mesh(new T.BoxGeometry(240,6,260),new T.MeshStandardMaterial({color:0xf2dde3,roughness:.9}));
+bed.position.y=-TH-3; bed.receiveShadow=true; scene.add(bed);
+
+// pads
+const padGeo=new T.CylinderGeometry(4.2,4.2,.6,32), dotGeo=new T.CylinderGeometry(1.6,1.6,.7,24);
+const gold=new T.MeshStandardMaterial({color:0xe2bf7a,metalness:.15,roughness:.45});
+const pads={}, dots={};
+hs.forEach(([id,[x,y]])=>{
+  const p=new T.Mesh(padGeo,gold.clone()); p.position.copy(P(x,y,.3)); p.castShadow=true; scene.add(p); pads[id]=p;
+  const d=new T.Mesh(dotGeo,new T.MeshStandardMaterial({color:0x5b7a66})); d.position.copy(P(x,y,.4)); scene.add(d); dots[id]=d; d.scale.set(.01,1,.01);
+});
+const home=new T.Mesh(new T.TorusGeometry(5,1,12,40),new T.MeshStandardMaterial({color:0xe86a33,roughness:.4}));
+home.rotation.x=-Math.PI/2; home.position.copy(P(0,0,.8)); scene.add(home);
+
+// gantry + head
+const metal=new T.MeshStandardMaterial({color:0xe9e9e4,metalness:.3,roughness:.4});
+const darkm=new T.MeshStandardMaterial({color:0x50565c,metalness:.4,roughness:.5});
+const gantry=new T.Group(); scene.add(gantry);
+const beam=new T.Mesh(new T.BoxGeometry(230,8,10),metal); beam.position.y=48; beam.castShadow=true; gantry.add(beam);
+[-112,112].forEach(x=>{const p=new T.Mesh(new T.BoxGeometry(8,56,14),metal); p.position.set(x,22,0); p.castShadow=true; gantry.add(p);});
+const head=new T.Group(); scene.add(head);
+const car=new T.Mesh(new T.BoxGeometry(16,14,12),darkm); car.position.y=46; car.castShadow=true; head.add(car);
+const spin=new T.Group(); head.add(spin);
+const motor=new T.Mesh(new T.CylinderGeometry(4.5,4.5,18,24),metal); motor.position.y=30; motor.castShadow=true; spin.add(motor);
+const chuck=new T.Mesh(new T.CylinderGeometry(2.6,1.8,4,20),darkm); chuck.position.y=19; spin.add(chuck);
+const bit=new T.Mesh(new T.ConeGeometry(1,10,16),new T.MeshStandardMaterial({color:0xc9ccd0,metalness:.8,roughness:.25}));
+bit.rotation.x=Math.PI; bit.position.y=12; spin.add(bit);
+const glow=new T.Mesh(new T.RingGeometry(5,7,40),new T.MeshBasicMaterial({color:0xe86a33,transparent:true,opacity:0,side:T.DoubleSide}));
+glow.rotation.x=-Math.PI/2; scene.add(glow);
+
+// path tubes
+const segGroup=new T.Group(); scene.add(segGroup);
+const segGeo=new T.CylinderGeometry(.9,.9,1,10); segGeo.translate(0,.5,0); segGeo.rotateX(Math.PI/2);
+let segMat=new T.MeshStandardMaterial({color:0xe86a33,roughness:.5});
+function seg(a,b){const m=new T.Mesh(segGeo,segMat); m.position.copy(a); m.lookAt(b); m.scale.z=a.distanceTo(b)||.001; segGroup.add(m); return m;}
+
+// state
+let pts=[], lens=[], st, live, speed=1, playing=!reduce, wait=0;
+function load(k){
+  cur=k; const r=D.routes[k];
+  document.querySelectorAll("#pick button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===k));
+  const seq=[[0,0],...r.tour.map(i=>D.holes[i]),[0,0]];
+  pts=seq.map(([x,y])=>P(x,y,1.6)); lens=[]; for(let i=1;i<pts.length;i++) lens.push(pts[i].distanceTo(pts[i-1]));
+  segMat=new T.MeshStandardMaterial({color:M[k].hex,roughness:.5,emissive:M[k].hex,emissiveIntensity:.15});
+  while(segGroup.children.length) segGroup.remove(segGroup.children[0]);
+  Object.values(pads).forEach(p=>{p.material.color.setHex(0xe2bf7a);p.material.emissive.setHex(0);});
+  Object.values(dots).forEach(d=>d.scale.set(.01,1,.01));
+  st={i:0,t:0,phase:"move",dist:0,clock:0,holes:0,done:false}; live=seg(pts[0],pts[1]); live.scale.z=.001; wait=0;
+  placeHead(pts[0],0); pill();
+}
+function placeHead(p,plunge){ head.position.set(p.x,0,p.z); gantry.position.z=p.z; spin.position.y=-plunge; }
+function pill(){
+  const r=D.routes[cur], seedTxt=r.seed?`Seed ${r.seed}`:"Baseline";
+  const clk=st.done?`${cyc(r.len).toFixed(3)} s with handling`:`${st.clock.toFixed(2)} s`;
+  $("pill").innerHTML=`<span><b style="color:var(${M[cur].c})">${M[cur].name}</b> · ${seedTxt}</span><span>Distance <b>${f2(st.dist)}</b> mm</span><span>Cycle <b>${cyc(r.len).toFixed(3)}</b> s/board</span><span>Holes <b>${st.holes}</b>/20</span><span>Clock <b>${clk}</b></span>`;
+}
+function step(dt){
+  if(st.done){ wait+=dt; if(wait>2.5) load(cur); return; }
+  let left=dt*speed;
+  while(left>0 && !st.done){
+    if(st.phase==="move"){
+      const L=lens[st.i], need=(L-st.t)/150;
+      if(left>=need){ left-=need; st.clock+=need; st.dist+=L-st.t; st.t=L;
+        live.scale.z=L||.001;
+        const id=st.i<20?D.routes[cur].tour[st.i]:null;
+        if(id){ st.phase="drill"; st.dt=0; st.id=id; } else { st.done=true; }
+      } else { st.t+=left*150; st.dist+=left*150; st.clock+=left; left=0; live.scale.z=st.t||.001; }
+    } else {
+      const need=.2-st.dt;
+      if(left>=need){ left-=need; st.clock+=need; st.holes++;
+        dots[st.id].scale.set(1,1,1); pads[st.id].material.color.setHex(M[cur].hex); pads[st.id].material.emissive.setHex(M[cur].hex); pads[st.id].material.emissiveIntensity=.25;
+        glow.position.copy(pts[st.i+1]); glow.position.y=.9; glow.material.opacity=.9; glow.scale.set(1,1,1);
+        st.i++; st.t=0; st.phase="move"; live=seg(pts[st.i],pts[st.i+1]);
+      } else { st.dt+=left; st.clock+=left; left=0; }
+    }
+  }
+  const a=pts[st.i], b=pts[Math.min(st.i+1,pts.length-1)], L=lens[st.i]||1;
+  const p=a.clone().lerp(b,st.phase==="move"?Math.min(st.t/L,1):0);
+  const plunge=st.phase==="drill"?Math.sin(Math.PI*st.dt/.2)*9:0;
+  placeHead(st.phase==="drill"?b:p,plunge);
+  glow.material.opacity=Math.max(0,glow.material.opacity-dt*1.2); glow.scale.multiplyScalar(1+dt*.8);
+  pill();
+}
+
+// camera orbit
+let az=-.55, elv=.82, dist=330, top=false, drag=null;
+function camPos(){ const e=top?1.52:elv, a=top?0:az; cam.position.set(Math.sin(a)*Math.cos(e)*dist,Math.sin(e)*dist,Math.cos(a)*Math.cos(e)*dist); cam.lookAt(0,4,0); }
+canvas.addEventListener("pointerdown",e=>{drag=[e.clientX,e.clientY,az,elv];canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener("pointermove",e=>{ if(!drag) return; top=false; $("view").textContent="Top view";
+  az=drag[2]-(e.clientX-drag[0])*.006; elv=Math.max(.25,Math.min(1.45,drag[3]+(e.clientY-drag[1])*.005)); camPos(); });
+canvas.addEventListener("pointerup",()=>drag=null);
+$("view").onclick=()=>{top=!top; $("view").textContent=top?"3D view":"Top view"; camPos();};
+
+function size(){ const w=stage.clientWidth,h=stage.clientHeight; renderer.setSize(w,h,false); cam.aspect=w/h;
+  dist=w/h<.8?560:w/h<1.3?450:400; cam.updateProjectionMatrix(); camPos(); }
+const ro2=new ResizeObserver(size); ro2.observe(stage);
+
+$("pick").addEventListener("click",e=>{const b=e.target.closest("button"); if(b){ load(b.dataset.m); if(!playing) toggle(); }});
+function toggle(){ playing=!playing; $("play").textContent=playing?"Pause":"Play"; $("play").setAttribute("aria-label",playing?"Pause":"Play"); }
+$("play").onclick=toggle; if(!playing){ $("play").textContent="Play"; }
+$("restart").onclick=()=>load(cur);
+document.querySelectorAll("[data-sp]").forEach(b=>b.onclick=()=>{speed=+b.dataset.sp; document.querySelectorAll("[data-sp]").forEach(x=>x.setAttribute("aria-pressed",x===b));});
+
+let last=performance.now(), vis=true;
+const io=new IntersectionObserver(es=>vis=es[0].isIntersecting); io.observe(stage);
+function frame(now){ const dt=Math.min(.05,(now-last)/1000); last=now;
+  if(vis){ if(playing) step(dt); if(!drag&&!top&&playing&&!reduce){ az+=dt*.03; camPos(); } renderer.render(scene,cam); }
+  requestAnimationFrame(frame); }
+load("ACO"); size(); requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>
