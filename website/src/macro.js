@@ -27,7 +27,7 @@ const fibre = () => canvasTex(1024, 512, (g, w, h) => { g.fillStyle = '#8d5c33';
 
 export class Macro {
   constructor(M, env, floorMat) {
-    this.scene = new THREE.Scene(); this.scene.environment = env; this.scene.background = new THREE.Color(0xc9d0d9);
+    this.scene = new THREE.Scene(); this.scene.environment = env; 
     this.u = { uDeep: { value: 9 } };
     const cut = (mat) => { // removes the drilled hole from a layer
       mat = mat.clone(); mat.side = THREE.DoubleSide;
@@ -45,9 +45,9 @@ export class Macro {
     const lay = [ // name, top, thickness, material, cut face
       ['entry', BIT.entry, 0.2, S({ color: 0xdfe5e5, roughness: 0.3, metalness: 1 })],
       ['cu1', 0, 0.035, S({ color: 0xf0a07c, roughness: 0.28, metalness: 1 })],
-      ['fr4', -0.035, 1.53, S({ map: w, roughness: 0.55 })],
+      ['fr4', -0.035, 1.53, S({ map: w, color: 0xb9b6ac, roughness: 0.6 })],
       ['cu2', -1.565, 0.035, S({ color: 0xf0a07c, roughness: 0.28, metalness: 1 })],
-      ['backup', -1.6, 2.5, S({ map: fibre(), roughness: 0.8 })],
+      ['backup', -1.6, 2.5, S({ map: fibre(), color: 0x9a918a, roughness: 0.8 })],
     ];
     const block = new THREE.Group(); this.scene.add(block);
     for (const [n, top, th, m] of lay) {
@@ -82,7 +82,7 @@ export class Macro {
     const c = new THREE.Color(), col = ['#e79a75', '#d8d3a4', '#c9bf7f', '#dfe5e5', '#a87444'];
     this.seed = [...Array(this.n)].map((_, i) => { this.chips.setColorAt(i, c.set(col[i % 5])); return [Math.random(), Math.random(), Math.random(), Math.random()]; });
     this.chips.frustumCulled = false; this.scene.add(this.chips); this.o = new THREE.Object3D();
-    const key = new THREE.DirectionalLight(0xfff4e8, 2.6); key.position.set(-7, 12, 9); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 0.6; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.02;
+    const key = new THREE.DirectionalLight(0xffdfb8, 3.4); key.position.set(-7, 12, 9); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 0.6; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.02;
     Object.assign(key.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 34 }); this.scene.add(key);
     this.u.uDeep.value = 9;
   }

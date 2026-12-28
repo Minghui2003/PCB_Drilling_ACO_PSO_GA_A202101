@@ -5,69 +5,72 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The shortest way around twenty holes</title>
 <meta name="description" content="A 3D PCB drilling machine runs routes found by ant colony, particle swarm and genetic algorithms, in real time and with real data.">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#07080a">
 <meta property="og:title" content="The shortest way around twenty holes"><meta property="og:image" content="https://minghui2003.github.io/PCB_Drilling_ACO_PSO_GA_A202101/poster.jpg">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231a2ecb'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23fff'/%3E%3C/svg%3E">
-  <script type="module" crossorigin src="./assets/index-DJCw_cas.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-D4bamLst.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307080a'/%3E%3Ccircle cx='16' cy='16' r='7.5' fill='none' stroke='%23d9966c' stroke-width='4'/%3E%3C/svg%3E">
+  <script type="module" crossorigin src="./assets/index-zanns7dx.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CmmzBNg8.css">
 </head>
 <body>
-<a class="skip" href="#machine">Skip to content</a>
+<a class="skip" href="#brief">Skip to content</a>
 <header class="top">
   <a class="who" href="#top">Wong Ming Hui</a>
-  <nav aria-label="Sections"><a href="#machine">Machine</a><a href="#hole">One hole</a><a href="#routes">Routes</a><a href="#search">Search</a><a href="#trials">Trials</a><a href="#shift">Job time</a><a href="#file">Drill file</a></nav>
+  <nav aria-label="Sections"><a href="#machine">Machine</a><a href="#hole">One hole</a><a href="#routes">Routes</a><a href="#search">Search</a><a href="#trials">Trials</a><a href="#shift">What if</a><a href="#file">Drill file</a></nav>
 </header>
 
-<div id="stage" aria-hidden="true"><canvas id="gl"></canvas><svg id="lead"><line/><circle r="6"/></svg></div>
+<div id="stage" aria-hidden="true"><canvas id="gl"></canvas><i class="scrim l"></i><i class="scrim r"></i><i class="scrim b"></i></div>
 
 <main id="top">
-<section class="hero" data-shot="hero" data-mode="run">
-  <h1>The shortest way around twenty holes</h1>
-  <div class="intro">
-    <p>One drill, 480 circuit boards and 120 minutes to finish them. This drilling order travels <b data-v="acoLen"></b> per board, the shortest possible, and finishes <b data-v="acoEarly"></b> minutes early.</p>
-    <p class="note">You are watching it at true speed. Scroll to walk around the machine.</p>
+<section class="hero pinned" data-shot="hero" data-mode="run">
+  <div class="pin"><h1 class="shine">The shortest way<br>around twenty holes</h1><p>A PCB drilling machine, running its best route at true speed.</p></div>
+</section>
+
+<section id="brief" class="pinned" data-shot="brief" data-mode="run" data-scrim="l">
+  <div class="pin"><p class="say">A factory has 480 circuit boards to drill and 120 minutes to finish them. Every board needs the same twenty holes. The machine is already at full speed, and the drill can only cut so fast. What is left to change is the order.</p></div>
+</section>
+
+<section id="cycle" class="pinned" data-mode="run" data-scrim="b">
+  <div class="pin">
+    <div class="cap" data-shot="load"><h2 class="shine">5.00 seconds to change the board</h2><p>The finished board slides out and a bare one slides in. This time is fixed.</p></div>
+    <div class="cap" data-shot="drill"><h2 class="shine">4.00 seconds to drill it</h2><p>Twenty holes at 0.20 seconds each. This is fixed too.</p></div>
+    <div class="cap right" data-shot="travel"><h2 class="shine">5.30 seconds to travel</h2><p>The spindle moves across while the table moves underneath, always in a straight line at 150 mm/s. The order of the holes decides this part. Always going to the nearest hole takes 6.96 seconds.</p></div>
+    <div class="scale" aria-hidden="true"><div style="--w:5"><i></i><span>Board change</span></div><div style="--w:4"><i></i><span>Drilling</span></div><div style="--w:5.299"><i></i><span>Travel</span></div><b>14.30 s per board</b></div>
   </div>
 </section>
 
-<section id="machine" class="steps" data-mode="run">
-  <div class="step" data-shot="base" data-at="0.2,-1.4,5.1"><div class="plate"><h2>Granite keeps the holes in place</h2><p>The base and the bridge are solid granite. It absorbs vibration and hardly changes size when the room warms up, so a hole lands where the program says.</p></div></div>
-  <div class="step low" data-shot="motors" data-at="-2.3,3.4,-1.2"><div class="plate"><h2>The bridge carries X</h2><p>A linear motor pulls the spindle left and right along this row of magnets. No screw or belt sits in between, so there is nothing to stretch.</p></div></div>
-  <div class="step right" data-shot="table" data-at="2.0,0.72,0.9" data-on="table"><div class="plate"><h2>The table carries Y</h2><p>The board slides under the bridge while the spindle moves across. Both axes start and stop together, so every move is one straight line at 150 mm/s.</p></div></div>
-  <div class="step" data-shot="spindle" data-at="-0.3,2.0,0.1" data-on="carriage"><div class="plate"><h2>The spindle carries Z</h2><p>It spins a 0.8 mm bit at 57,000 rpm. The black collar lands first and holds the board flat, and the hose takes the dust away.</p></div></div>
-  <div class="step low" data-shot="tools" data-at="-1.72,0.98,1.05" data-on="table"><div class="plate"><h2>Spare bits ride on the table</h2><p>Each coloured ring sets how deep a bit sits in the holder. This job uses one bit for all twenty holes, so there are no tool changes to plan.</p><p class="note">This is an original model. Its layout follows real granite drilling machines, not one product.</p></div></div>
+<section id="machine" class="pinned" data-mode="run" data-scrim="l">
+  <div class="pin">
+    <h2 class="shine whole">Take the machine apart</h2>
+    <div class="parts" id="parts" role="group" aria-label="Machine parts"></div>
+  </div>
 </section>
 
-<section id="hole" class="tall sheet film" data-shot="spindle" data-mode="macro">
-  <div class="pin"><div class="col">
-    <h2>One hole takes 0.20 seconds</h2>
-    <p>Keep scrolling to drill it slowly. The board is cut open so you can see inside.</p>
+<section id="hole" class="pinned" data-shot="drill" data-mode="macro" data-scrim="l">
+  <div class="pin">
+    <div class="lead"><h2 class="shine">One hole, 0.20 seconds</h2><p>Scroll to drill it slowly. The board is cut open so you can see the bit go through.</p>
+      <p class="huge"><span id="mT">0</span><small>ms</small></p>
+      <p class="note"><span id="mNow"></span> <span id="mZ"></span></p></div>
     <div class="strip" id="strip" aria-hidden="true"></div>
-    <ol id="drillSteps"></ol>
-    <dl class="mini"><div><dt>Time</dt><dd id="mT"></dd></div><div><dt>Bit tip</dt><dd id="mZ"></dd></div><div><dt>Turns so far</dt><dd id="mR"></dd></div></dl>
-    <p class="note">The assignment gives 0.20 s in total. The split is an estimate for a 0.8 mm bit, using <a href="https://www.uniontool.co.jp/en/product/drill_router/technical_info/drill_condi/fr4.html">Union Tool’s FR-4 table</a>. The machine views leave out the foil on top so the copper stays visible.</p>
-  </div></div>
-</section>
-
-<section id="routes" class="sheet" data-shot="work" data-mode="run">
-  <div class="col">
-    <h2>Run any of the four routes</h2>
-    <p>Same board, same machine, same speed. Only the order changes.</p>
-    <div class="picks" id="picks" role="group" aria-label="Route"></div>
-    <div class="duo">
-      <div class="map" id="map"></div>
-      <div class="ctrls">
-        <p id="routeText"></p>
-        <div class="seg" id="speeds" role="group" aria-label="Playback speed"></div>
-        <div class="seg" id="cams" role="group" aria-label="Camera"></div>
-        <label class="scrub">Position in the cycle<input type="range" id="scrub" min="0" max="1000" value="0" step="1"></label>
-      </div>
-    </div>
+    <p class="note src">The assignment gives 0.20 s in total. The split is an estimate for a 0.8 mm bit, using <a href="https://www.uniontool.co.jp/en/product/drill_router/technical_info/drill_condi/fr4.html">Union Tool’s FR-4 table</a>.</p>
   </div>
 </section>
 
-<section id="search" class="sheet" data-shot="plan" data-mode="inspect">
+<section id="routes" class="pinned" data-shot="work" data-mode="run" data-scrim="l b">
+  <div class="pin">
+    <div class="head"><h2 class="shine">Four routes, one race</h2><p id="routeText"></p></div>
+    <div class="ctrls">
+      <button class="btn" id="playRace">Pause</button>
+      <div class="seg" id="speeds" role="group" aria-label="Playback speed"></div>
+      <div class="seg" id="cams" role="group" aria-label="Camera"></div>
+      <label class="scrub"><span class="sr">Time in the cycle</span><input type="range" id="scrub" min="0" max="1000" value="0" step="1"></label>
+    </div>
+    <div class="cards" id="picks" role="group" aria-label="Route on the machine"></div>
+  </div>
+</section>
+
+<section id="search" class="panel right" data-shot="plan" data-mode="inspect" data-scrim="r">
   <div class="col">
-    <h2>Watch each method look for it</h2>
+    <h2 class="shine">How each method finds its way</h2>
     <div class="seg" id="methods" role="group" aria-label="Method"></div>
     <p id="methodText"></p>
     <div class="chart" id="conv"></div>
@@ -76,50 +79,50 @@
   </div>
 </section>
 
-<section id="trials" class="sheet" data-shot="plan" data-mode="inspect">
+<section id="trials" class="panel" data-shot="plan" data-mode="inspect" data-scrim="l">
   <div class="col">
-    <h2>Thirty runs, <span id="onTimeN"></span> on time</h2>
-    <p>Each method ran ten times with seeds 1 to 10 and exactly 3000 routes per run. Pick a dot to lay that route on the board.</p>
+    <h2 class="shine">Thirty runs, <span id="onTimeN"></span> on time</h2>
+    <p>Each method ran ten times, with seeds 1 to 10 and exactly 3000 routes per run. Pick a dot to lay that route on the board.</p>
     <div class="chart" id="dots"></div>
     <p class="now" id="dotNow" aria-live="polite"></p>
     <div class="scroll"><table id="sum"></table></div>
   </div>
 </section>
 
-<section id="shift" class="sheet" data-shot="order" data-mode="run">
-  <div class="col">
-    <h2>Change the job and see if it still finishes</h2>
-    <div class="chart" id="bars"></div>
-    <p id="shiftText" aria-live="polite"></p>
-    <div class="seg" role="group" aria-label="Presets"><button data-preset="brief">Assignment</button><button data-preset="six">6 s handling</button><button data-preset="real">Acceleration</button></div>
-    <div id="knobs"></div>
+<section id="result" class="pinned" data-shot="sign" data-mode="run" data-scrim="b">
+  <div class="pin">
+    <div class="cap"><h2>Nearest neighbour finishes in <b data-v="nnMin"></b> minutes</h2><p>That is <b data-v="nnLate"></b> minutes past the limit. Always going to the closest hole feels sensible, but it leaves long trips for the end.</p></div>
+    <div class="cap"><h2>Ant colony finishes in <b data-v="acoMin"></b> minutes</h2><p>That is <b data-v="acoEarly"></b> minutes early. Travel drops 23.88%, but the whole cycle drops only 10.41%, because drilling and board changes take the same time on every route.</p></div>
   </div>
 </section>
 
-<section id="file" class="sheet film" data-shot="end" data-mode="run">
+<section id="shift" class="panel" data-shot="job" data-mode="run" data-scrim="l">
   <div class="col">
-    <h2>Send this order to the machine</h2>
-    <p>Ant colony optimisation, seed 1. It travels 23.88% less than always going to the nearest hole, and saves <b data-v="saved"></b> minutes on 480 boards.</p>
+    <h2 class="shine">Change the job and watch the clock</h2>
+    <div class="seg" role="group" aria-label="Presets"><button data-preset="brief">Assignment</button><button data-preset="six">6 s handling</button><button data-preset="real">Real acceleration</button></div>
+    <div id="knobs"></div>
+    <p id="shiftText" aria-live="polite"></p>
+    <div class="chart" id="bars"></div>
+  </div>
+</section>
+
+<section id="file" data-shot="end" data-mode="run" data-scrim="b">
+  <div class="close">
+    <h2 class="shine">Send this order to the machine</h2>
     <p class="orderline" id="orderLine"></p>
     <div class="row"><button class="btn main" id="dl">Download drill file</button><button class="btn" id="copy">Copy the order</button></div>
-    <p class="note">The file is a standard Excellon drill program with the holes listed in this order. Check it in a viewer before using it on a real machine.</p>
-    <footer>
-      <p>KKMM4843 AI in Manufacturing, Universiti Kebangsaan Malaysia. Hole data comes from TSPLIB pcb442 (Reinelt, 1991). “Shortest possible” was checked with an exact Held-Karp search. <a href="https://github.com/Minghui2003/PCB_Drilling_ACO_PSO_GA_A202101">Python code and all results</a></p>
-    </footer>
+    <p class="note">A standard Excellon program with the holes in this order. Check it in a viewer before using it on a real machine.</p>
   </div>
+  <footer>
+    <p>Made by Wong Ming Hui for KKMM4843 AI in Manufacturing, Universiti Kebangsaan Malaysia. <a href="https://github.com/Minghui2003/PCB_Drilling_ACO_PSO_GA_A202101">Read the Python code and all results</a>.</p>
+    <p>Holes come from TSPLIB pcb442 (Reinelt, 1991). An exact Held-Karp search confirms that no order is shorter. The machine and the hall are original models based on real drilling rooms.</p>
+    <label class="gfx">Graphics <select id="gfx"><option value="auto">Automatic</option><option value="high">High</option><option value="mid">Medium</option><option value="low">Low</option></select></label>
+  </footer>
 </section>
 </main>
 
-<div id="dro" role="group" aria-label="Machine readout">
-  <div id="tape" aria-hidden="true"><i></i></div>
-  <div class="f name"><span>Route</span><b id="dRoute"></b></div>
-  <div class="f big"><span>Travel</span><b id="dL"></b></div><div class="f big"><span>Clock</span><b id="dT"></b></div><div class="f"><span>Holes</span><b id="dH"></b></div>
-  <div class="f xyz"><span>X</span><b id="dX"></b></div><div class="f xyz"><span>Y</span><b id="dY"></b></div><div class="f xyz"><span>Z</span><b id="dZ"></b></div>
-  <div class="f sp"><span>Speed</span><b id="dV"></b></div>
-  <div class="f ph"><span>Now</span><b id="dP"></b></div>
-  <div class="ctl"><button id="play" class="btn">Pause</button><button id="trace" class="btn">Ray trace</button><label class="gfx"><span class="sr">Graphics</span><select id="gfx"><option value="auto">Graphics: auto</option><option value="high">High</option><option value="mid">Medium</option><option value="low">Low</option></select></label></div>
-</div>
+<div id="dock"><p id="tele"><span id="dL"></span><span id="dT"></span><span id="dH"></span></p><button id="play" class="btn">Pause</button><button id="trace" class="btn">Ray trace</button></div>
 <div id="msg" role="status"></div>
-<noscript><style>#stage{background:url(poster.jpg) 50%/cover}#dro{display:none}</style></noscript>
+<noscript><style>#stage{background:url(poster.jpg) 50%/cover}#dock{display:none}</style></noscript>
 </body>
 </html>

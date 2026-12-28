@@ -73,9 +73,9 @@ function boardLabels() {
   const px = 10, W = 1750, H = 1950, at = (x, y) => [(x + 10) * px, H - (y + 10) * px];
   return canvasTex(W, H, (g) => {
     g.clearRect(0, 0, W, H);
-    g.strokeStyle = g.fillStyle = '#0c1230'; g.lineCap = 'round';
+    g.strokeStyle = g.fillStyle = '#1a1009'; g.lineCap = 'round';
     g.lineWidth = 5; g.globalAlpha = 0.5; g.strokeRect(24, 24, W - 48, H - 48); g.globalAlpha = 1;
-    g.font = '760 92px "Sofia Sans Variable", Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.font = '640 80px "Hanken Grotesk Variable", Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
     for (const [id, [x, y]] of Object.entries(HOLES)) { const [u, v] = at(x, y); const [dx, dy] = LABEL[id] ?? [4, 5.4]; g.fillText(id, u + dx * px, v - dy * px); }
     const [u, v] = at(0, 0);
     g.lineWidth = 7; g.beginPath(); g.moveTo(u - 46, v); g.lineTo(u + 46, v); g.moveTo(u, v - 46); g.lineTo(u, v + 46); g.stroke();
@@ -85,28 +85,28 @@ function boardLabels() {
 }
 
 export function buildMachine(M) {
-  const root = new THREE.Group();
+  const root = new THREE.Group(), stand = new Part('stand'), br = new Part('bridge'), side = [new Part('rackL'), new Part('rackR')];
 
   /* ---- stand, granite base and bridge ---- */
   const s = new Part('static');
   s.box('granite', 8, 2.5, 11.4, 0, -1.25, -0.6, 0.06);
   for (const x of [-3.1, 3.1]) for (const z of [-5.2, 4.0]) {
-    s.box('frame', 0.9, 4.3, 0.9, x, -4.95, z, 0.05);
-    s.cyl('steel', 0.13, 0.13, 0.6, x, -7.3, z, 20); s.cyl('rubber', 0.5, 0.58, 0.22, x, -7.88, z, 32); s.cyl('steel', 0.3, 0.3, 0.12, x, -7.45, z, 6);
+    stand.box('frame', 0.9, 4.3, 0.9, x, -4.95, z, 0.05);
+    stand.cyl('steel', 0.13, 0.13, 0.6, x, -7.3, z, 20); stand.cyl('rubber', 0.5, 0.58, 0.22, x, -7.88, z, 32); stand.cyl('steel', 0.3, 0.3, 0.12, x, -7.45, z, 6);
   }
   for (const y of [-3.15, -6.3]) {
-    for (const x of [-3.1, 3.1]) s.box('frame', 0.6, 0.6, 8.4, x, y, -0.6, 0.05);
-    for (const z of [-5.2, 4.0]) s.box('frame', 5.4, 0.6, 0.6, 0, y, z, 0.05);
+    for (const x of [-3.1, 3.1]) stand.box('frame', 0.6, 0.6, 8.4, x, y, -0.6, 0.05);
+    for (const z of [-5.2, 4.0]) stand.box('frame', 5.4, 0.6, 0.6, 0, y, z, 0.05);
   }
-  s.box('cover', 4.6, 2.5, 6.6, 0, -4.8, -0.7, 0.08);                 // drive cabinet
-  for (let i = 0; i < 9; i++) s.box('plastic', 1.5, 0.05, 0.03, -1.1, -4.2 - i * 0.13, 2.61, 0.01);
-  s.box('aluDark', 0.12, 0.5, 0.06, 1.9, -4.6, 2.63, 0.02);
+  stand.box('cover', 4.6, 2.5, 6.6, 0, -4.8, -0.7, 0.08);                 // drive cabinet
+  for (let i = 0; i < 9; i++) stand.box('plastic', 1.5, 0.05, 0.03, -1.1, -4.2 - i * 0.13, 2.61, 0.01);
+  stand.box('aluDark', 0.12, 0.5, 0.06, 1.9, -4.6, 2.63, 0.02);
   for (const x of [-3.35, 3.35]) {
-    s.box('granite', 1.2, 4.3, 2.1, x, 2.15, -2.35, 0.05);
-    for (const dx of [-0.35, 0.35]) s.bolt(x + dx, 0.62, -1.3, 0.09, [Math.PI / 2, 0, 0]);
+    br.box('granite', 1.2, 4.3, 2.1, x, 2.15, -2.35, 0.05);
+    for (const dx of [-0.35, 0.35]) br.bolt(x + dx, 0.62, -1.3, 0.09, [Math.PI / 2, 0, 0]);
   }
-  s.box('granite', 7.9, 1.9, 1.3, 0, 3.4, -1.95, 0.05);
-  for (const x of [-3.6, -3.1, 3.1, 3.6]) for (const y of [2.75, 4.05]) s.bolt(x, y, -1.3, 0.085, [Math.PI / 2, 0, 0]);
+  br.box('granite', 7.9, 1.9, 1.3, 0, 3.4, -1.95, 0.05);
+  for (const x of [-3.6, -3.1, 3.1, 3.6]) for (const y of [2.75, 4.05]) br.bolt(x, y, -1.3, 0.085, [Math.PI / 2, 0, 0]);
   // Y axis on the base: two guides, magnet track, encoder tape, bumpers
   for (const x of [-1.75, 1.75]) {
     s.box('rail', 0.24, 0.2, 10, x, 0.1, -0.5, 0.03); s.box('rail', 0.16, 0.06, 10, x, 0.22, -0.5, 0.02);
@@ -119,28 +119,31 @@ export function buildMachine(M) {
   s.box('alu', 0.7, 0.06, 6, 2.7, 0.03, -2.2, 0.02);                  // cable chain tray
   // X axis on the bridge face
   for (const y of [2.75, 4.05]) {
-    s.box('rail', 7.2, 0.24, 0.16, 0, y, -1.22, 0.03); s.box('rail', 7.2, 0.16, 0.06, 0, y, -1.12, 0.02);
-    for (let x = -3.4; x <= 3.41; x += 0.4) s.bolt(x, y, -1.105, 0.045, [Math.PI / 2, 0, 0]);
+    br.box('rail', 7.2, 0.24, 0.16, 0, y, -1.22, 0.03); br.box('rail', 7.2, 0.16, 0.06, 0, y, -1.12, 0.02);
+    for (let x = -3.4; x <= 3.41; x += 0.4) br.bolt(x, y, -1.105, 0.045, [Math.PI / 2, 0, 0]);
   }
-  s.box('aluDark', 7.0, 0.9, 0.06, 0, 3.4, -1.27, 0.01);
-  for (let x = -3.36; x < 3.4; x += 0.24) s.box('nickel', 0.2, 0.7, 0.05, x, 3.4, -1.225, 0.012, [0, 0, 0.07]);
-  s.box('tape', 7.0, 0.09, 0.006, 0, 2.52, -1.297, 0);
-  for (const x of [-3.55, 3.55]) { s.box('aluDark', 0.16, 1.5, 0.4, x, 3.4, -1.1, 0.03); for (const y of [3.05, 3.75]) s.cyl('rubber', 0.1, 0.1, 0.2, x - Math.sign(x) * 0.17, y, -0.98, 20, [0, 0, Math.PI / 2]); }
-  s.box('alu', 5.2, 0.05, 0.62, 0.9, 4.375, -1.95, 0.01);
-  s.box('cover', 1.5, 1.0, 1.1, -2.9, 4.85, -2.0, 0.08);              // service box
-  s.cyl('hose', 0.34, 0.34, 0.6, -2.9, 5.5, -2.0, 32); s.cyl('alu', 0.4, 0.4, 0.14, -2.9, 5.4, -2.0, 32);
+  br.box('aluDark', 7.0, 0.9, 0.06, 0, 3.4, -1.27, 0.01);
+  for (let x = -3.36; x < 3.4; x += 0.24) br.box('nickel', 0.2, 0.7, 0.05, x, 3.4, -1.225, 0.012, [0, 0, 0.07]);
+  br.box('tape', 7.0, 0.09, 0.006, 0, 2.52, -1.297, 0);
+  for (const x of [-3.55, 3.55]) { br.box('aluDark', 0.16, 1.5, 0.4, x, 3.4, -1.1, 0.03); for (const y of [3.05, 3.75]) br.cyl('rubber', 0.1, 0.1, 0.2, x - Math.sign(x) * 0.17, y, -0.98, 20, [0, 0, Math.PI / 2]); }
+  br.box('alu', 5.2, 0.05, 0.62, 0.9, 4.375, -1.95, 0.01);
+  br.box('cover', 1.5, 1.0, 1.1, -2.9, 4.85, -2.0, 0.08);              // service box
+  br.cyl('aluDark', 0.34, 0.34, 21, -2.9, 15.9, -2.0, 40); for (let y = 8; y < 26; y += 6) br.cyl('alu', 0.38, 0.38, 0.12, -2.9, y, -2.0, 40); br.cyl('alu', 0.4, 0.4, 0.14, -2.9, 5.4, -2.0, 32);
   // board racks beside the base, one before and one after drilling
   for (const sx of [-1, 1]) {
-    const x = sx * 5.1, z = 1.125;
-    for (const dx of [-1.02, 1.02]) for (const dz of [-1.12, 1.12]) { s.box('alu', 0.16, 8.4, 0.16, x + dx, -3.8, z + dz, 0.02); s.cyl('rubber', 0.14, 0.16, 0.1, x + dx, -7.95, z + dz, 20); }
-    for (const y of [-7.2, -3.1]) { for (const dz of [-1.12, 1.12]) s.box('alu', 1.9, 0.16, 0.16, x, y, z + dz, 0.02); for (const dx of [-1.02, 1.02]) s.box('alu', 0.16, 0.16, 2.1, x + dx, y, z, 0.02); }
+    const x = sx * 5.1, z = 1.125, q = side[sx < 0 ? 0 : 1];
+    for (const dx of [-1.02, 1.02]) for (const dz of [-1.12, 1.12]) { q.box('alu', 0.16, 8.4, 0.16, x + dx, -3.8, z + dz, 0.02); q.cyl('rubber', 0.14, 0.16, 0.1, x + dx, -7.95, z + dz, 20); }
+    for (const y of [-7.2, -3.1]) { for (const dz of [-1.12, 1.12]) q.box('alu', 1.9, 0.16, 0.16, x, y, z + dz, 0.02); for (const dx of [-1.02, 1.02]) q.box('alu', 0.16, 0.16, 2.1, x + dx, y, z, 0.02); }
     for (const dz of [-0.8, 0.8]) { // roller lane to the table
-      s.box('alu', 1.76, 0.1, 0.07, sx * 3.18, TOP - 0.19, z + dz, 0.01);
-      for (let i = 0; i < 9; i++) s.cyl('white', 0.05, 0.05, 0.05, sx * (2.42 + i * 0.19), TOP - 0.1, z + dz * 0.93, 16, [Math.PI / 2, 0, 0]);
-      s.box('alu', 0.1, 1.2, 0.1, sx * 3.85, 0.2, z + dz, 0.01);
+      q.box('alu', 1.76, 0.1, 0.07, sx * 3.18, TOP - 0.19, z + dz, 0.01);
+      for (let i = 0; i < 9; i++) q.cyl('white', 0.05, 0.05, 0.05, sx * (2.42 + i * 0.19), TOP - 0.1, z + dz * 0.93, 16, [Math.PI / 2, 0, 0]);
+      q.box('alu', 0.1, 1.2, 0.1, sx * 3.85, 0.2, z + dz, 0.01);
     }
   }
-  root.add(s.done(M));
+  br.cyl('alu', 0.045, 0.045, 1.5, 3.6, 5.1, -2.0, 16); br.cyl('aluDark', 0.13, 0.13, 0.08, 3.6, 4.38, -2.0, 20);
+  root.add(s.done(M), stand.done(M), br.done(M), side[0].done(M), side[1].done(M));
+  // signal lamp: red for late, amber for a board change, green for on time
+  const lamp = [0, 1, 2].map((i) => { const g = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.26, 24), M[['sigR', 'sigA', 'sigG'][i]]); g.position.set(3.6, 6.4 - i * 0.28, -2.0); g.castShadow = true; br.g.add(g); return g; });
 
   /* ---- Y table ---- */
   const t = new Part('table');
@@ -181,7 +184,7 @@ export function buildMachine(M) {
   const ids = Object.keys(HOLES).map(Number), dummy = new THREE.Object3D();
   const holes = new THREE.InstancedMesh(new THREE.CircleGeometry(BIT.dia / 200, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0b0806 }), 20);
   const rings = new THREE.InstancedMesh(new THREE.RingGeometry(0.021, 0.031, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), 20);
-  ids.forEach((id, i) => { const [x, y] = HOLES[id]; dummy.position.set((x - CX) * MM, TOP + 0.004, -y * MM); dummy.updateMatrix(); rings.setMatrixAt(i, dummy.matrix); rings.setColorAt(i, new THREE.Color(0x0c1230)); });
+  ids.forEach((id, i) => { const [x, y] = HOLES[id]; dummy.position.set((x - CX) * MM, TOP + 0.004, -y * MM); dummy.updateMatrix(); rings.setMatrixAt(i, dummy.matrix); rings.setColorAt(i, new THREE.Color(0x1a1009)); });
   rings.renderOrder = 3; holes.renderOrder = 3; holes.frustumCulled = rings.frustumCulled = false;
   board.add(holes, rings); table.add(board, nextBoard);
 
@@ -237,17 +240,19 @@ export function buildMachine(M) {
   for (const sx of [-1, 1]) {
     const im = new THREE.InstancedMesh(rackGeo, M.copperRack, 22); im.castShadow = im.receiveShadow = true;
     for (let i = 0; i < 22; i++) { dummy.position.set(sx * 5.1, TOP - 0.03 - (i + 1) * 0.18, 1.125); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); }
-    im.computeBoundingSphere(); root.add(im); racks.push(im);
+    im.computeBoundingSphere(); side[sx < 0 ? 0 : 1].g.add(im); racks.push(im);
   }
 
-  const m = { root, table, carriage, zslide: zs, rotor, foot, board, nextBoard, rings, holes, flex, ids, marks, bridge: s.g };
+  const m = { root, table, carriage, zslide: zs, rotor, foot, board, nextBoard, rings, holes, flex, ids, marks, lamp, parts: { stand: stand.g, base: s.g, bridge: br.g, rackL: side[0].g, rackR: side[1].g }, apart: 0 };
+  m.signal = (n) => lamp.forEach((l, i) => (l.material.emissiveIntensity = i === n ? 1.3 : 0.02));
+  m.signal(2);
   m.setHoles = (doneSet) => {
     const key = [...doneSet].join();
     if (m._hk === key) return; m._hk = key;
     ids.forEach((id, i) => {
       const [x, y] = HOLES[id], on = doneSet.has(id);
       dummy.position.set((x - CX) * MM, TOP + 0.002, -y * MM); dummy.scale.setScalar(on ? 1 : 1e-4); dummy.updateMatrix(); holes.setMatrixAt(i, dummy.matrix); dummy.scale.setScalar(1);
-      rings.setColorAt(i, col.set(on ? '#ffffff' : '#0c1230'));
+      rings.setColorAt(i, col.set(on ? '#ffffff' : '#1a1009'));
     });
     holes.instanceMatrix.needsUpdate = rings.instanceColor.needsUpdate = true;
   };
@@ -266,6 +271,10 @@ export function buildMachine(M) {
     rotor.rotation.y = spin;
     flex.update(carriage.position.x, zs.position.y, foot.position.y, table.position.z);
     m.lift = lift; m.out = out; m.sw = sw;
+    // pulled apart along the lines it is bolted together on
+    const k = m.apart, q = m.parts, on = k < 0.004; q.base.position.y = 2.2 * k; q.bridge.position.set(0, 5.6 * k, -3.4 * k); q.rackL.position.x = -13 * k; q.rackR.position.x = 13 * k;
+    table.position.y = 4.3 * k; table.position.z += 3.2 * k; board.position.y = 1.9 * k; carriage.position.y = 7 * k; carriage.position.z = 3.2 * k; zs.position.z = 2.6 * k; if (!on) zs.position.y += 0.5 * k; foot.position.z = 2.6 * k; foot.position.y -= 0.9 * k;
+    flex.group.visible = on;
   };
   return m;
 }

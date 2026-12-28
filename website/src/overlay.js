@@ -26,7 +26,7 @@ export class RouteLine {
       uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: vert,
       fragmentShader: `uniform float uDone,uAhead,uAll,uK; varying float vD,vS,vE;
         void main(){ float done=max(uAll,step(vD,uDone)); float w=mix(.42,1.,done); float a=1.-smoothstep(w-fwidth(vS)*1.5,w,abs(vS));
-        float dash=step(.45,fract(vD/5.)); vec3 c=mix(vec3(.01,.016,.06),vec3(1.4),done);
+        float dash=step(.45,fract(vD/5.)); vec3 c=mix(vec3(.02,.01,.006),vec3(2.4,2.1,1.7),done);
         gl_FragColor=vec4(c,a*mix(uAhead*dash,1.,done)*uK); }`,
     }));
     this.mesh.position.y = TOP + 0.003; this.mesh.renderOrder = 2; this.mesh.frustumCulled = false;
@@ -52,7 +52,7 @@ export class Pheromone {
       uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: vert,
       fragmentShader: `uniform sampler2D uW; uniform float uK; varying float vD,vS,vE;
         void main(){ float w=texelFetch(uW,ivec2(int(vE+.5),0),0).r; float h=.1+.75*w; float a=1.-smoothstep(h*.4,h,abs(vS));
-        gl_FragColor=vec4(vec3(.012,.03,.42),a*min(1.,.03+w)*uK); }`,
+        gl_FragColor=vec4(vec3(1.7,.62,.16),a*min(1.,.03+w)*uK); }`,
     }));
     this.mesh.position.y = TOP + 0.0025; this.mesh.renderOrder = 1; this.mesh.visible = false; parent.add(this.mesh);
   }
