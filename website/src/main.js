@@ -233,13 +233,16 @@ function loop(now) {
   const id = section?.id, ch = chapters.find((c) => c.el === section), racing = id === 'race' || id === 'time', lap = racing ? LAP : ch ? ch.c.total : cyc[1].total;
   if (run.play && id !== 'time') { run.t += dt * (id === 'race' ? run.rate : 1); if (run.t >= lap) run.t %= lap; } if (id === 'time') run.t = LAP;
   if (racing) paintRace(); if (ch) { ch.p = paintDrill(ch, Math.min(run.t, lap)); ch.k21 = clamp((prog(ch.el) - 0.03) / (SPLIT - 0.12)) * 21; }
-  if (!stage || lost) return;
+  if (!stage || lost) return; watch(raw);
   // the hall wakes up: lamp rows switch on from the far end, then the light over the board
   if (intro < 1) { intro = Math.min(1, intro + dt / 2.6); if (intro > 0.42) root.classList.replace('wait', 'lit'); stage.on = ss(0, 0.62, intro); stage.power = ss(0.45, 1, intro) * (intro > 0.5 && intro < 0.56 ? 0.4 : 1); stage.full = true; wake = 3; }
   stage.look = look; if (run.play) stage.time += dt;
   const moving = stage.frame(dt); drawStage(dt); stage.grade.uniforms.uFade.value = stage.fade ?? 0; pinLabels();
   if (moving || stage.dirty || run.play || wake > 0) { wake--; stage.dirty = false; stage.render(); }
 }
+
+// if the page still falls behind while it runs, it drops effects one step at a time, never pixels
+let slow = 0, seen = 0; function watch(s) { if (s > 0.25 || intro < 1) { slow = seen = 0; return; } seen++; if (s > 0.027) slow++; if (seen < 150) return; if (slow > 90 && stage.level < 2) stage.pace(stage.level + 1); slow = seen = 0; }
 
 const noGL = () => { root.classList.add('nogl'); $('#stage').style.background = 'linear-gradient(#07080a66,#07080a99),url(poster.jpg) 50% center/cover'; $('#gl').hidden = true; $('#dock').hidden = true; root.classList.replace('wait', 'lit'); };
 async function boot() {
@@ -251,7 +254,7 @@ async function boot() {
     const fit = () => { const b = $('#stage').getBoundingClientRect(); if (Math.round(b.width) === s.w && Math.round(b.height) === s.h) return; s.size(Math.max(64, Math.round(b.width)), Math.max(64, Math.round(b.height))); measure(); stage && readScroll(); };
     fit(); stage = s; s.lab.arrange(isSmall()); section = null; phase = ''; s.show('pcb'); readScroll(); s.show(s.set); s.frame(0, true); paintRace(); for (const c of chapters) c.p = c.c.at(0); L1.forEach((l, i) => (l.p ??= cyc[i].at(0))); drawStage(0);
     // times a few finished frames so that fast graphics chips can add extra smoothness
-    if (!q.has('fast')) { for (let i = 0; i < 3; i++) s.cost(); const c = [s.cost(), s.cost(), s.cost()].sort((a, b) => a - b); s.pace(c[1] / s.ratio ** 2); } else s.pace(99);
+    if (!q.has('fast')) { for (let i = 0; i < 3; i++) s.cost(); const c = [s.cost(), s.cost(), s.cost()].sort((a, b) => a - b)[1] / s.ratio ** 2; s.pace(c > 11 ? 1 : 0, c < 4 ? 1.5 : 1); if (s.level) { for (let i = 0; i < 3; i++) s.cost(); let m = 0; for (let i = 0; i < 6; i++) m += s.cost() / 6; if (m > 24) s.pace(2); } } else s.pace(+q.get('fast') || 1);
     if (scrollY > vh) intro = 1; if (intro >= 1) root.classList.replace('wait', 'lit'); s.render(); $('#gl').classList.add('on');
     new ResizeObserver(fit).observe($('#stage'));
     $('#gl').addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; }); $('#gl').addEventListener('webglcontextrestored', () => location.reload());

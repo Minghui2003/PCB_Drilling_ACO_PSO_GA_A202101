@@ -5,7 +5,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { N8AOPass } from 'n8ao';
 import { data, ROUTES } from './sim.js';
 import { makeMaterials, addMirror, hallFloor } from './materials.js';
@@ -86,8 +86,8 @@ export class Stage {
     this.lab = new Lab(this.M, ROUTES, data.edges); this.scene.add(this.lab.root); this.dust = new Dust(); this.scene.add(this.dust.mesh);
     const h = SHOTS.hero; this.shot = { p: V(h.p), t: V(h.t), f: h.f, k: 0, x: 0, y: 0, need: h.need, key: 1, lamp: 1, blur: 0.4, sh: 2, ao: 0.05, spread: 0 }; this.view = { ...this.shot, p: this.shot.p.clone(), t: this.shot.t.clone() };
     this.follow = [0, 0]; this.set = 'pcb';
-    this.on = this.power = 1; this.look = [0, 0]; this.time = 0; this.orbit = [0, 0]; this.orbitNow = [0, 0]; this.light = false;
-    this.build();
+    this.on = this.power = 1; this.look = [0, 0]; this.time = 0; this.orbit = [0, 0]; this.orbitNow = [0, 0]; this.level = 0;
+    this.max = gl.capabilities.getMaxAnisotropy(); this.build();
   }
   studio() { // softboxes the metal reflects
     const s = new THREE.Scene(), box = (c, i, w, h, p, look = [0, 0, 0]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide })); m.position.set(...p); m.lookAt(...look); s.add(m); };
@@ -102,10 +102,10 @@ export class Stage {
     this.key.shadow.mapSize.set(2048, 2048);
     const c = (this.composer = new EffectComposer(this.gl, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }))), ao = (this.ao = new N8AOPass(this.scene, this.cam, 4, 4)), k = ao.configuration;
     k.gammaCorrection = false; k.aoRadius = 0.9; k.distanceFalloff = 1; k.intensity = 3.2; k.color = new THREE.Color(0x020305); ao.setQualityMode('Medium');
-    c.addPass(ao);
-    c.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.22, 0.7, 1.5));
-    this.grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uFade: { value: 0 }, uV: { value: 0.55 }, uT: { value: 0 }, uA: { value: 1 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: 'uniform sampler2D tDiffuse; uniform float uFade,uV,uT; varying vec2 vUv; float n(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233))+uT)*43758.5453); } void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; float l=dot(c,vec3(.25,.65,.1)); c=mix(c,c*mix(vec3(.86,1.,1.12),vec3(1.05,1.,.93),smoothstep(.02,.5,l)),.7); vec2 d=vUv-.5; c*=1.-uV*smoothstep(.08,.6,dot(d,d)*1.5); c*=1.+(n(gl_FragCoord.xy)-.5)*.05; gl_FragColor=vec4(c*(1.-uFade),1.); }' });
-    c.addPass(this.grade); c.addPass(new OutputPass()); c.addPass(new SMAAPass());
+    c.addPass(ao); this.plain = new RenderPass(this.scene, this.cam); this.plain.enabled = false; c.addPass(this.plain);
+    const glow = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.22, 0.7, 1.5), full = glow.setSize.bind(glow); glow.setSize = (w, h) => full(w * (this.level ? 0.5 : 1), h * (this.level ? 0.5 : 1)); c.addPass(glow);
+    this.grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uFade: { value: 0 }, uV: { value: 0.55 }, uT: { value: 0 }, toneMappingExposure: { value: this.gl.toneMappingExposure } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: '#include <tonemapping_pars_fragment>\nuniform sampler2D tDiffuse; uniform float uFade,uV,uT; varying vec2 vUv; float n(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233))+uT)*43758.5453); } void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; float l=dot(c,vec3(.25,.65,.1)); c=mix(c,c*mix(vec3(.86,1.,1.12),vec3(1.05,1.,.93),smoothstep(.02,.5,l)),.7); vec2 d=vUv-.5; c*=1.-uV*smoothstep(.08,.6,dot(d,d)*1.5); c*=1.+(n(gl_FragCoord.xy)-.5)*.05; gl_FragColor=sRGBTransferOETF(vec4(ACESFilmicToneMapping(c*(1.-uFade)),1.)); }' });
+    c.addPass(this.grade); c.addPass(new SMAAPass());
     this.topMirror.u.k.value = this.floorMirror.u.k.value = 0;
     this.topMirror.size(this.small ? 512 : 1024); this.floorMirror.size(512);
     this.size();
@@ -113,13 +113,16 @@ export class Stage {
   // The picture always has at least one drawn pixel for every pixel of the screen, up to a sensible limit. Slow chips save work on
   // things that hardly move (see render), never on sharpness.
   size(w = this.w, h = this.h) {
-    this.w = w; this.h = h; if (!w) return; const d = Math.min(window.devicePixelRatio || 1, 2), most = this.light ? 3.2e6 : 6.4e6;
+    this.w = w; this.h = h; if (!w) return; const d = Math.min(window.devicePixelRatio || 1, 2), most = [6.4e6, 3e6, 2.2e6][this.level];
     const r = Math.max(1, Math.min(d * (this.extra ?? 1), Math.sqrt(most / (w * h)))); this.ratio = r;
-    this.gl.setPixelRatio(r); this.gl.setSize(w, h, false); this.gl.getDrawingBufferSize(U.uRes.value); this.hall.scale = 0.6 / Math.max(1, r); this.hall.size(U.uRes.value.x, U.uRes.value.y); this.composer.setPixelRatio(r); this.composer.setSize(w, h);
+    this.gl.setPixelRatio(r); this.gl.setSize(w, h, false); this.gl.getDrawingBufferSize(U.uRes.value); this.hall.scale = (this.level ? 0.4 : 0.6) / Math.max(1, r); this.hall.size(U.uRes.value.x, U.uRes.value.y); this.composer.setPixelRatio(r); this.composer.setSize(w, h);
     this.dirty = this.full = true;
   }
-  // fast chips draw extra pixels for smoother edges, slow ones calculate the contact shading at half size
-  pace(ms) { this.light = ms > 13; this.extra = ms < 5 ? 1.5 : 1; this.ao.configuration.halfRes = this.light; this.size(); }
+  // 0 fast chips, 1 slower ones: no contact shading, smaller reflections and glow, 2 the slowest: no varnish either. Sharpness stays the same.
+  pace(level, extra = 1) {
+    this.level = level; this.extra = extra; const rich = !level; this.ao.enabled = rich; this.plain.enabled = !rich; this.topMirror.size(this.small || level ? 512 : 1024); this.floorMirror.size(level ? 256 : 512);
+    for (const m of Object.values(this.M)) { if (m.map && this.max) { m.map.anisotropy = rich ? this.max : 4; m.map.needsUpdate = true; } if (level > 1 && m.clearcoat) { m.clearcoat = 0; m.needsUpdate = true; } } this.size();
+  }
   show(name) { this.set = name; this.full = true; for (const [k, o] of [['pcb', this.pcb.root], ['mach', this.m.root], ['lab', this.lab.root]]) o.visible = k === name; }
   lookFrom(p, t, o) { this.shot.p.copy(p); this.shot.t.copy(t); Object.assign(this.shot, o); }
   frame(dt, snap = false) {
@@ -139,12 +142,12 @@ export class Stage {
   render() {
     const cam = this.cam; this.ao.scene = this.scene; this.ao.camera = cam; this.ao.configuration.aoRadius = this.view.ao;
     // slow graphics chips redraw shadows and reflections on alternate frames, which nobody sees, and keep every pixel sharp
-    const all = this.full || !this.light, even = (this.tick = (this.tick ?? 0) + 1) % 2 === 0; this.full = false;
-    this.gl.shadowMap.autoUpdate = all || even; this.topMirror.u.k.value = this.floorMirror.u.k.value = 0;
+    const all = this.full || !this.level, turn = (this.tick = (this.tick ?? 0) + 1) % (this.level ? 3 : 1), even = turn === 0; this.full = false;
+    this.gl.shadowMap.autoUpdate = all || this.tick % 2 === 0; this.topMirror.u.k.value = this.floorMirror.u.k.value = 0;
     this.scene.updateMatrixWorld();
-    if (this.set !== 'pcb') { if (all || !even) this.topMirror.render(this.gl, this.scene, cam, [this.m.board, this.m.nextBoard, this.ground, this.dust.mesh, ...this.lab.at.map((a) => a.board)]); else this.topMirror.u.k.value = 1; }
-    if (this.set !== 'lab' || this.view.spread > 0.3) { if (all || !even) this.floorMirror.render(this.gl, this.scene, cam, [this.ground, this.dust.mesh]); else this.floorMirror.u.k.value = 1; }
-    this.hall.tick(this.time, true); if (all || !even) this.hall.render(cam); this.dust.u.uT.value = this.time; this.dust.u.uH.value = this.gl.getPixelRatio() * this.h; this.grade.uniforms.uT.value = this.time % 7;
+    if (this.set !== 'pcb') { if (all || this.tick % 2) this.topMirror.render(this.gl, this.scene, cam, [this.m.board, this.m.nextBoard, this.ground, this.dust.mesh, ...this.lab.at.map((a) => a.board)]); else this.topMirror.u.k.value = 1; }
+    if (this.set !== 'lab' || this.view.spread > 0.3) { if (all || turn === 1) this.floorMirror.render(this.gl, this.scene, cam, [this.ground, this.dust.mesh]); else this.floorMirror.u.k.value = 1; }
+    this.hall.tick(this.time, true); if (all || turn === 2) this.hall.render(cam); this.dust.u.uT.value = this.time; this.dust.u.uH.value = this.gl.getPixelRatio() * this.h; this.grade.uniforms.uT.value = this.time % 7;
     this.composer.render();
   }
   cost() { // milliseconds for one frame, waiting until the graphics chip has finished it

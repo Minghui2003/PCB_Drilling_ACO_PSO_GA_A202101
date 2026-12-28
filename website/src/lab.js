@@ -22,7 +22,7 @@ export class Lab {
       g.add((a.fixture = f.done(M)));
       a.board = new THREE.Group(); g.add(a.board);
       const c = new THREE.Mesh(core, [M.fr4, M.fr4, M.copper, M.copper, M.fr4, M.fr4]); c.position.set(0, TOP - THICK / 2, BOARD_CZ); c.castShadow = c.receiveShadow = true; a.board.add(c);
-      const marks = new THREE.Mesh(new THREE.PlaneGeometry(BOARD_W, BOARD_D).rotateX(-Math.PI / 2), (this.ink ??= new THREE.MeshStandardMaterial({ map: labels, transparent: true, roughness: 0.6, depthWrite: false }))); marks.position.set(0, TOP + 0.0012, BOARD_CZ); marks.renderOrder = 1; marks.receiveShadow = true; a.board.add(marks);
+      const marks = new THREE.Mesh(new THREE.PlaneGeometry(BOARD_W, BOARD_D).rotateX(-Math.PI / 2), (this.ink ??= new THREE.MeshBasicMaterial({ map: labels, transparent: true, depthWrite: false }))); marks.position.set(0, TOP + 0.0012, BOARD_CZ); marks.renderOrder = 1; a.board.add(marks);
       a.holes = new THREE.InstancedMesh(new THREE.CircleGeometry(BIT.dia / 200, 20).rotateX(-Math.PI / 2), (this.dark ??= new THREE.MeshBasicMaterial({ color: 0x0b0806 })), 20);
       a.rings = new THREE.InstancedMesh(new THREE.RingGeometry(0.021, 0.033, 40).rotateX(-Math.PI / 2), (this.ringM ??= new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })), 20);
       a.ids = Object.keys(HOLES).map(Number); a.ids.forEach((id, k) => { const [x, y] = HOLES[id]; dummy.position.set((x - CX) * MM, TOP + 0.004, -y * MM); dummy.scale.setScalar(1); dummy.updateMatrix(); a.rings.setMatrixAt(k, dummy.matrix); a.rings.setColorAt(k, col.set(0x1a1009)); });

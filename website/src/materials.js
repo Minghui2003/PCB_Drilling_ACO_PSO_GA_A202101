@@ -9,14 +9,15 @@ float pcssNoise( vec2 p ) { return fract( 52.9829189 * fract( dot( p, vec2( 0.06
 vec2 pcssDisk( int i, float n, float phi ) { float r = sqrt( ( float( i ) + 0.5 ) / n ), a = float( i ) * 2.399963 + phi; return vec2( cos( a ), sin( a ) ) * r; }
 float pcss( sampler2D map, vec4 c, float softness ) {
   float phi = pcssNoise( gl_FragCoord.xy ) * 6.2831853, z = 0.0, n = 0.0;
-  for ( int i = 0; i < 10; i ++ ) {
-    float d = textureLod( map, c.xy + pcssDisk( i, 10.0, phi ) * softness * 0.12, 0.0 ).r;
+  for ( int i = 0; i < 6; i ++ ) {
+    float d = textureLod( map, c.xy + pcssDisk( i, 6.0, phi ) * softness * 0.12, 0.0 ).r;
     if ( d < c.z ) { z += d; n += 1.0; }
   }
   if ( n < 0.5 ) return 1.0;
+  if ( n > 5.5 && ( c.z - z / n ) * softness < 0.002 ) return 0.0;
   float r = clamp( ( c.z - z / n ) * softness, 0.0004, softness * 0.12 ), s = 0.0;
-  for ( int i = 0; i < 20; i ++ ) s += step( c.z, textureLod( map, c.xy + pcssDisk( i, 20.0, phi ) * r, 0.0 ).r );
-  return s / 20.0;
+  for ( int i = 0; i < 12; i ++ ) s += step( c.z, textureLod( map, c.xy + pcssDisk( i, 12.0, phi ) * r, 0.0 ).r );
+  return s / 12.0;
 }
 #endif
 `;
