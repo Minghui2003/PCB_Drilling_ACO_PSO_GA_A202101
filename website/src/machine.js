@@ -11,7 +11,7 @@ export const MM = 0.01, CX = 77.5, BOARD_W = 1.75, BOARD_D = 1.95, BOARD_CZ = -0
 export const TOP = 0.95; // height of the copper surface
 const T_BOARD = 0.016, T_BACK = 0.025, FLOOR = -8;
 
-class Part {
+export class Part {
   constructor(name) { this.g = new THREE.Group(); this.g.name = name; this.b = {}; }
   add(mat, geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
     geo = geo.index ? geo.toNonIndexed() : geo;
@@ -69,7 +69,7 @@ export function bitGeometry(R, len, turns = 34, lip = 65) {
   return g;
 }
 
-function boardLabels() {
+export function boardLabels() {
   const px = 10, W = 1750, H = 1950, at = (x, y) => [(x + 10) * px, H - (y + 10) * px];
   return canvasTex(W, H, (g) => {
     g.clearRect(0, 0, W, H);
@@ -243,7 +243,7 @@ export function buildMachine(M) {
     im.computeBoundingSphere(); side[sx < 0 ? 0 : 1].g.add(im); racks.push(im);
   }
 
-  const m = { root, table, carriage, zslide: zs, rotor, foot, board, nextBoard, rings, holes, flex, ids, marks, lamp, parts: { stand: stand.g, base: s.g, bridge: br.g, rackL: side[0].g, rackR: side[1].g }, apart: 0 };
+  const m = { root, table, carriage, zslide: zs, rotor, foot, board, nextBoard, rings, holes, flex, ids, marks, lamp };
   m.signal = (n) => lamp.forEach((l, i) => (l.material.emissiveIntensity = i === n ? 1.3 : 0.02));
   m.signal(2);
   m.setHoles = (doneSet) => {
@@ -271,10 +271,6 @@ export function buildMachine(M) {
     rotor.rotation.y = spin;
     flex.update(carriage.position.x, zs.position.y, foot.position.y, table.position.z);
     m.lift = lift; m.out = out; m.sw = sw;
-    // pulled apart along the lines it is bolted together on
-    const k = m.apart, q = m.parts, on = k < 0.004; q.base.position.y = 2.2 * k; q.bridge.position.set(0, 5.6 * k, -3.4 * k); q.rackL.position.x = -13 * k; q.rackR.position.x = 13 * k;
-    table.position.y = 4.3 * k; table.position.z += 3.2 * k; board.position.y = 1.9 * k; carriage.position.y = 7 * k; carriage.position.z = 3.2 * k; zs.position.z = 2.6 * k; if (!on) zs.position.y += 0.5 * k; foot.position.z = 2.6 * k; foot.position.y -= 0.9 * k;
-    flex.group.visible = on;
   };
   return m;
 }

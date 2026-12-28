@@ -8,7 +8,7 @@ A CNC drill starts at home **H (0, 0)**, drills 20 holes once each and returns h
 
 > **Result:** ACO seed 1 gives a **794.85 mm** route (the exact optimum), so 480 boards take **114.39 min**. That is **5.61 min early**. The nearest neighbour route takes 127.69 min and misses the deadline.
 
-**Links:** 3D machine website: [source and notes](website), built into [`docs/`](docs) for GitHub Pages · [Interactive 3D dashboard](dashboard/index.html) · PDF report (coming soon) · [All 30 trial records](results/trials.csv)
+**Links:** 3D comparison website: [source and notes](website), built into [`docs/`](docs) for GitHub Pages · [Interactive 3D dashboard](dashboard/index.html) · PDF report (coming soon) · [All 30 trial records](results/trials.csv)
 
 ---
 
