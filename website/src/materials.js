@@ -1,0 +1,128 @@
+import * as THREE from 'three';
+
+// contact-hardening shadows: the blur grows with the distance between caster and receiver
+const PCSS = /* glsl */`
+#ifndef PCSS_FN
+#define PCSS_FN
+float pcssNoise( vec2 p ) { return fract( 52.9829189 * fract( dot( p, vec2( 0.06711056, 0.00583715 ) ) ) ); }
+vec2 pcssDisk( int i, float n, float phi ) { float r = sqrt( ( float( i ) + 0.5 ) / n ), a = float( i ) * 2.399963 + phi; return vec2( cos( a ), sin( a ) ) * r; }
+float pcss( sampler2D map, vec4 c, float softness ) {
+  float phi = pcssNoise( gl_FragCoord.xy ) * 6.2831853, z = 0.0, n = 0.0;
+  for ( int i = 0; i < 10; i ++ ) {
+    float d = textureLod( map, c.xy + pcssDisk( i, 10.0, phi ) * softness * 0.12, 0.0 ).r;
+    if ( d < c.z ) { z += d; n += 1.0; }
+  }
+  if ( n < 0.5 ) return 1.0;
+  float r = clamp( ( c.z - z / n ) * softness, 0.0004, softness * 0.12 ), s = 0.0;
+  for ( int i = 0; i < 20; i ++ ) s += step( c.z, textureLod( map, c.xy + pcssDisk( i, 20.0, phi ) * r, 0.0 ).r );
+  return s / 20.0;
+}
+#endif
+`;
+const key = 'shadowmap_pars_fragment', src = THREE.ShaderChunk[key];
+const patched = src
+  .replace('#ifdef USE_SHADOWMAP', `#ifdef USE_SHADOWMAP\n${PCSS}`)
+  .replace(/float depth = textureLod\( shadowMap, shadowCoord\.xy, 0\.0 \)\.r;[\s\S]*?#endif/, 'shadow = pcss( shadowMap, shadowCoord, shadowRadius );');
+export const PCSS_OK = patched.includes('shadow = pcss(');
+if (PCSS_OK) THREE.ShaderChunk[key] = patched;
+
+const rnd = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+
+function canvasTex(w, h, draw, srgb = true) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function granite() {
+  return canvasTex(1024, 1024, (g, w, h) => {
+    const r = rnd(7);
+    g.fillStyle = '#17191a'; g.fillRect(0, 0, w, h);
+    const tones = ['#2a2e2f', '#0b0c0d', '#3c4243', '#1f2324', '#6f7877', '#a7afab'];
+    for (let i = 0; i < 26000; i++) {
+      const k = r(), c = k < 0.3 ? 0 : k < 0.6 ? 1 : k < 0.78 ? 2 : k < 0.93 ? 3 : k < 0.985 ? 4 : 5;
+      g.fillStyle = tones[c]; g.globalAlpha = 0.35 + r() * 0.5;
+      const s = c > 3 ? 0.8 + r() * 1.8 : 1.5 + r() * 5;
+      g.beginPath(); g.ellipse(r() * w, r() * h, s, s * (0.4 + r() * 0.6), r() * 3.1, 0, 7); g.fill();
+    }
+  });
+}
+// grey level goes into roughness (G) and metalness stays from the material
+function brushed(seed, base, spread, smudge) {
+  return canvasTex(512, 512, (g, w, h) => {
+    const r = rnd(seed), lv = (v) => `rgb(255,${v | 0},255)`;
+    g.fillStyle = lv(base); g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2600; i++) {
+      g.globalAlpha = 0.18; g.fillStyle = lv(base + (r() - 0.5) * spread);
+      g.fillRect(r() * w - 60, r() * h, 60 + r() * 420, 0.6 + r() * 1.2);
+    }
+    for (let i = 0; i < smudge; i++) {
+      const x = r() * w, y = r() * h, s = 20 + r() * 70, q = g.createRadialGradient(x, y, 0, x, y, s);
+      q.addColorStop(0, lv(base + 45)); q.addColorStop(1, `rgba(255,${base},255,0)`);
+      g.globalAlpha = 0.25; g.fillStyle = q; g.fillRect(x - s, y - s, 2 * s, 2 * s);
+    }
+  }, false);
+}
+function grain(seed, amp) {
+  return canvasTex(256, 256, (g, w, h) => {
+    const r = rnd(seed), im = g.createImageData(w, h);
+    for (let i = 0; i < w * h; i++) { const v = 128 + (r() - 0.5) * amp; im.data.set([v, v, v, 255], i * 4); }
+    g.putImageData(im, 0, 0);
+  }, false);
+}
+
+export function makeMaterials(gl) {
+  const S = (o) => new THREE.MeshStandardMaterial(o), P = (o) => new THREE.MeshPhysicalMaterial(o);
+  const gt = granite(), alu = brushed(3, 95, 70, 5), cop = brushed(11, 92, 46, 14), bump = grain(5, 120);
+  gt.repeat.set(0.32, 0.32); bump.repeat.set(3, 3); cop.repeat.set(0.7, 0.7);
+  const m = {
+    granite: P({ map: gt, roughness: 0.22, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.08 }),
+    alu: S({ color: 0xc9cfcd, roughness: 0.75, roughnessMap: alu, metalness: 1 }),
+    aluDark: S({ color: 0x2c3233, roughness: 0.95, roughnessMap: alu, metalness: 0.85 }),
+    steel: S({ color: 0xdfe3e2, roughness: 0.16, metalness: 1 }),
+    rail: S({ color: 0xb6bcbb, roughness: 0.24, metalness: 1 }),
+    nickel: S({ color: 0xc7c1b2, roughness: 0.3, metalness: 1 }),
+    tape: S({ color: 0xd9b45e, roughness: 0.25, metalness: 1 }),
+    cover: P({ color: 0xd3d9d4, roughness: 0.42, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.3, bumpMap: bump, bumpScale: 0.06 }),
+    frame: P({ color: 0x1c4a46, roughness: 0.5, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.4, bumpMap: bump, bumpScale: 0.12 }),
+    rubber: S({ color: 0x141616, roughness: 0.82, metalness: 0 }),
+    plastic: S({ color: 0x1d2021, roughness: 0.46, metalness: 0 }),
+    phenolic: S({ color: 0x9a6a3d, roughness: 0.62, metalness: 0 }),
+    fr4: S({ color: 0xb9b266, roughness: 0.5, metalness: 0 }),
+    copper: S({ color: 0xf0a07c, roughness: 0.85, roughnessMap: cop, metalness: 1 }),
+    copperRack: S({ color: 0xe79470, roughness: 0.32, metalness: 1 }),
+    hose: S({ color: 0x4a5452, roughness: 0.55, metalness: 0 }),
+    tube: P({ color: 0x3a86a8, roughness: 0.25, metalness: 0, clearcoat: 0.5 }),
+    carbide: S({ color: 0x8b9193, roughness: 0.28, metalness: 1 }),
+    red: S({ color: 0xb03a2a, roughness: 0.4 }), blue: S({ color: 0x2563a8, roughness: 0.4 }), yellow: S({ color: 0xd9a520, roughness: 0.4 }), white: S({ color: 0xd4d9d5, roughness: 0.4 }),
+    floor: S({ color: 0x6fa292, roughness: 0.34, metalness: 0 }),
+  };
+  for (const [k, v] of Object.entries(m)) { v.name = k; if (v.map) v.map.anisotropy = gl.capabilities.getMaxAnisotropy(); }
+  return m;
+}
+
+// adds a planar reflection to a material. Where the mirror image is empty the studio light map stays.
+export function addMirror(mat, u) {
+  mat.onBeforeCompile = (s) => {
+    s.uniforms.uMirror = u.tex; s.uniforms.uMirrorM = u.matrix; s.uniforms.uMirrorK = u.k;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uMirrorM; varying vec4 vMir;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvMir = uMirrorM * modelMatrix * vec4( transformed, 1.0 );');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uMirror; uniform float uMirrorK; varying vec4 vMir;')
+      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+        if ( uMirrorK > 0.0 && vMir.w > 0.0 ) {
+          vec2 q = vMir.xy / vMir.w;
+          float l = roughnessFactor * ${u.blur.toFixed(1)};
+          vec4 r = textureLod( uMirror, q, l ) * 0.4 + ( textureLod( uMirror, q + vec2( .004, .002 ) * l, l ) + textureLod( uMirror, q - vec2( .004, .002 ) * l, l ) + textureLod( uMirror, q + vec2( -.002, .004 ) * l, l ) + textureLod( uMirror, q + vec2( .002, -.004 ) * l, l ) ) * 0.15;
+          vec2 e = smoothstep( vec2( 0.0 ), vec2( 0.04 ), q ) * smoothstep( vec2( 0.0 ), vec2( 0.04 ), 1.0 - q );
+          float f = uMirrorK * ${u.gain.toFixed(2)} * e.x * e.y, a = clamp( r.a, 0.0, 1.0 ) * f;
+          radiance = radiance * ( 1.0 - a ) + r.rgb * f;
+        }`);
+  };
+  mat.customProgramCacheKey = () => 'mirror' + u.blur;
+}
+export { canvasTex };
