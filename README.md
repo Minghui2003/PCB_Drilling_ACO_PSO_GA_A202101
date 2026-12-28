@@ -60,11 +60,13 @@ T_batch = 480 × T_cycle / 60  ≤ 120                           (min)  →  any
 
 Model check: the numerical-order route H → 1 → 2 → … → 20 → H is **1938.44 mm**. Routes with a duplicate or missing hole are rejected.
 
-<p align="center"><img src="docs/img/dashboard_process.png" width="900" alt="How PCB drilling works and the cycle time split"></p>
+<p align="center"><img src="docs/img/site_time.jpg" width="900" alt="Where the seconds go: board change and drilling never change, only the travel does"></p>
 
 ## 2. Results
 
 ### Ten-trial summary
+
+<p align="center"><img src="docs/img/site_table.jpg" width="900" alt="Results table for all four methods with the ant colony marked as the winner"></p>
 
 | Method | Best (mm) | Mean (mm) | Sample SD (mm) | Mean runtime (s) | On time (/10) |
 |---|---:|---:|---:|---:|---:|
@@ -92,29 +94,27 @@ Proposed route: `H-1-3-6-11-14-10-8-5-2-7-12-18-20-16-19-17-15-13-9-4-H`
 | Nearest neighbour | 16.961 | 135.69 | misses by 15.69 min |
 | ACO seed 1 | 15.299 | 122.39 | misses by 2.39 min |
 
-### Convergence, spread and route comparison
+### Convergence and spread
 
-<p align="center"><img src="results/fig1_convergence.png" width="720" alt="Figure 1 convergence"></p>
-<p align="center"><img src="results/fig2_spread.png" width="560" alt="Figure 2 spread"> </p>
-<p align="center"><img src="results/fig3_route_compare.png" width="900" alt="Figure 3 NN vs proposed route"></p>
+<p align="center"><img src="docs/img/site_charts.jpg" width="900" alt="Mean best distance against routes tested, and the final distance of all thirty runs"></p>
 
-## 3. Drill-path animations for every method
+The left chart is the mean of ten runs. The right chart shows every run, and the shaded part is on time.
 
-| Nearest neighbour (baseline) | ACO · seed 1 |
+## 3. Every method, drilled at true speed
+
+| Nearest neighbour, 15.96 s | ACO seed 1, 14.30 s 👑 |
 |---|---|
-| ![NN](docs/img/anim_1_nn.gif) | ![ACO](docs/img/anim_2_aco.gif) |
-| **PSO · seed 2** | **GA · seed 5** |
-| ![PSO](docs/img/anim_3_pso.gif) | ![GA](docs/img/anim_4_ga.gif) |
+| ![Drilling the nearest neighbour route](docs/img/drill_nn.gif) | ![Drilling the ant colony route](docs/img/drill_aco.gif) |
+| **PSO seed 2, 14.36 s** | **GA seed 5, 14.98 s** |
+| ![Drilling the particle swarm route](docs/img/drill_pso.gif) | ![Drilling the genetic algorithm route](docs/img/drill_ga.gif) |
 
-Full-quality MP4 clips are in [`results/`](results).
+### The route each method found
 
-### Each route completed
-
-| Nearest neighbour · 1044.19 mm | ACO seed 1 · 794.85 mm |
+| Nearest neighbour, 1044.19 mm | ACO seed 1, 794.85 mm 👑 |
 |---|---|
-| ![](docs/img/3d_nn.png) | ![](docs/img/3d_aco.png) |
-| **PSO seed 2 · 804.35 mm** | **GA seed 5 · 896.42 mm** |
-| ![](docs/img/3d_pso.png) | ![](docs/img/3d_ga.png) |
+| ![Nearest neighbour route](docs/img/site_route_nn.jpg) | ![Ant colony route](docs/img/site_route_aco.jpg) |
+| **PSO seed 2, 804.35 mm** | **GA seed 5, 896.42 mm** |
+| ![Particle swarm route](docs/img/site_route_pso.jpg) | ![Genetic algorithm route](docs/img/site_route_ga.jpg) |
 
 ## 4. Comparison with other AI methods
 
@@ -131,7 +131,7 @@ The extra methods use the same 20 holes, the same 3000-evaluation budget and the
 | Random search | 1329.52 | 1426.09 | 57.07 | 0 |
 | *Exact optimum (Held-Karp)* | *794.85* | | | |
 
-<p align="center"><img src="docs/img/dashboard_benchmark.png" width="900" alt="Final distance of every trial by method"></p>
+<p align="center"><img src="docs/img/site_benchmark.png" width="900" alt="Final distance of every trial by method"></p>
 
 **Comments**
 - **ACO** builds each route hole by hole using distance, which suits drilling. It reached the optimum in 8 of 10 trials and has the smallest spread.
@@ -140,18 +140,7 @@ The extra methods use the same 20 holes, the same 3000-evaluation budget and the
 - **PSO** decodes random keys, so a small key change can reshuffle the whole order. That gives the largest SD (110.20 mm).
 - **Random search** averages 1426 mm, which shows the budget alone is not enough. The search method matters.
 
-## 5. Results dashboard
-
-<p align="center"><img src="docs/img/dashboard_hero.png" width="900" alt="Dashboard first screen"></p>
-
-This is a second page with the raw results. Download the repository and open [`dashboard/index.html`](dashboard/index.html) in Chrome or Edge (you need internet for the 3D library and fonts). You can:
-- pick NN, ACO, PSO or GA and watch the drill head run the route in real time (1×, 2×, 4×, top view, drag to rotate)
-- see the live pill: method, seed, distance, cycle, holes done, clock
-- read the convergence chart, the 10-trial table, the other-method comparison, the clips and all source code
-
-To rebuild after a new run: `template.html` + `data.json` → `index.html`.
-
-## 6. How to run
+## 5. How to run
 
 Python 3.10 or newer (tested on Python 3.12.10, numpy 2.5.4, matplotlib 3.11.2).
 
@@ -165,16 +154,16 @@ python dashboard/extra_benchmark.py   # optional: SA, tabu, 2-opt, random search
 
 Runtimes depend on the computer. Distances are fixed by the seeds and will match.
 
-## 7. Repository layout
+## 6. Repository layout
 
 ```
 main.py                  ACO, PSO, GA, NN baseline, validation, tables, figures
 animate.py               drill-path animation clips
 results/                 trials.csv (30 trials), summary.csv, results.json, figures, MP4 clips
-dashboard/               3D interactive dashboard + extra benchmark script
+dashboard/               earlier results page + extra benchmark script
 website/                 source of the live 3D website (three.js)
 docs/                    built website, served by GitHub Pages
-docs/img/                screenshots and GIFs used in this README
+docs/img/                pictures and clips of the website used in this README
 ```
 
 ## References
