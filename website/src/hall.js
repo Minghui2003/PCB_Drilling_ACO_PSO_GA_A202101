@@ -127,7 +127,7 @@ export class Hall {
     const opt = { type: THREE.HalfFloatType, depthBuffer: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter };
     this.rt = new THREE.WebGLRenderTarget(4, 4, opt); this.out = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }); U.uBg.value = this.out.texture;
     this.lens = new FullScreenQuad(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { t: { value: this.rt.texture }, r: { value: 0 }, asp: { value: 1 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-      fragmentShader: 'uniform sampler2D t; uniform float r, asp; varying vec2 vUv; void main(){ vec3 s = vec3(0.); float l = max(0., log2(r * float(textureSize(t, 0).y) * .42)), w = 0.; for (int i = 0; i < 22; i++){ float q = sqrt((float(i) + .5) / 22.), a = float(i) * 2.399963; vec3 c = min(textureLod(t, vUv + vec2(cos(a) / asp, sin(a)) * q * r, l).rgb, vec3(9.)); s += c; w += 1.; } gl_FragColor = vec4(s / w, 1.); }' }));
+      fragmentShader: 'uniform sampler2D t; uniform float r, asp; varying vec2 vUv; void main(){ vec3 s = vec3(0.); float l = max(0., log2(r * float(textureSize(t, 0).y) * .5)); for (int i = 0; i < 16; i++){ float q = sqrt((float(i) + .5) / 16.), a = float(i) * 2.399963; vec3 c = min(textureLod(t, vUv + vec2(cos(a) / asp, sin(a)) * q * r, l).rgb, vec3(9.)); s += c; } gl_FragColor = vec4(s / 16., 1.); }' }));
   }
   size(w, h) { this.rt.setSize(Math.max(8, Math.round(w * this.scale)), Math.max(8, Math.round(h * this.scale))); this.out.setSize(this.rt.width, this.rt.height); this.lens.material.uniforms.asp.value = w / h; }
   tick(time, moving = true) {

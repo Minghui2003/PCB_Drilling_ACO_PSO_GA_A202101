@@ -146,7 +146,7 @@ export class Stage {
       this.topMirror.render(this.gl, this.scene, cam, [this.m.board, this.m.nextBoard, this.ground, this.sign.mesh, this.dust.mesh]);
       if (!near || this.q.dpr > 1) { this.sign.u.uMir.value = 1; this.floorMirror.render(this.gl, this.scene, cam, [this.ground, this.dust.mesh]); this.sign.u.uMir.value = 0; } else this.floorMirror.u.k.value = 0;
     }
-    this.hall.tick(this.time, !this.useMacro); this.hall.render(cam); this.dust.u.uT.value = this.time; this.dust.u.uH.value = this.gl.getPixelRatio() * this.h; this.grade.uniforms.uT.value = this.time % 7;
+    this.hall.tick(this.time, !this.useMacro); if (all || !even || this.q.mirror) this.hall.render(cam); this.dust.u.uT.value = this.time; this.dust.u.uH.value = this.gl.getPixelRatio() * this.h; this.grade.uniforms.uT.value = this.time % 7;
     this.composer.render();
   }
   cost() { // milliseconds for one frame, waiting until the graphics chip has finished it

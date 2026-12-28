@@ -277,7 +277,7 @@ function probing(raw) {
   if (idle > ms * 0.8) { limit = idle; return false; }
   limit = Math.max(1000 / 60, idle);
   if (stage.scale > 0.8) stage.size(undefined, undefined, stage.scale - 0.15);
-  else { const i = ORDER.indexOf(stage.tier); if (i > 0) { stage.scale = 1; stage.setTier(ORDER[i - 1]); } }
+  else { const i = ORDER.indexOf(stage.tier); if (i > 0) { stage.scale = 1; stage.setTier(ORDER[i - 1]); } else if (stage.scale > 0.62) stage.size(undefined, undefined, Math.max(0.6, stage.scale - 0.1)); }
   return false;
 }
 // times a few finished frames before the picture appears, so slow graphics chips start at a setting they can keep up with
