@@ -27,7 +27,7 @@ const fibre = () => canvasTex(1024, 512, (g, w, h) => { g.fillStyle = '#8d5c33';
 
 export class Macro {
   constructor(M, env, floorMat) {
-    this.scene = new THREE.Scene(); this.scene.environment = env; this.scene.background = new THREE.Color(0x9dc4b7);
+    this.scene = new THREE.Scene(); this.scene.environment = env; this.scene.background = new THREE.Color(0xc9d0d9);
     this.u = { uDeep: { value: 9 } };
     const cut = (mat) => { // removes the drilled hole from a layer
       mat = mat.clone(); mat.side = THREE.DoubleSide;

@@ -73,9 +73,9 @@ function boardLabels() {
   const px = 10, W = 1750, H = 1950, at = (x, y) => [(x + 10) * px, H - (y + 10) * px];
   return canvasTex(W, H, (g) => {
     g.clearRect(0, 0, W, H);
-    g.strokeStyle = g.fillStyle = '#0c2b2a'; g.lineCap = 'round';
+    g.strokeStyle = g.fillStyle = '#0c1230'; g.lineCap = 'round';
     g.lineWidth = 5; g.globalAlpha = 0.5; g.strokeRect(24, 24, W - 48, H - 48); g.globalAlpha = 1;
-    g.font = '750 80px "Mona Sans Variable", Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.font = '760 92px "Sofia Sans Variable", Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
     for (const [id, [x, y]] of Object.entries(HOLES)) { const [u, v] = at(x, y); const [dx, dy] = LABEL[id] ?? [4, 5.4]; g.fillText(id, u + dx * px, v - dy * px); }
     const [u, v] = at(0, 0);
     g.lineWidth = 7; g.beginPath(); g.moveTo(u - 46, v); g.lineTo(u + 46, v); g.moveTo(u, v - 46); g.lineTo(u, v + 46); g.stroke();
@@ -128,7 +128,7 @@ export function buildMachine(M) {
   for (const x of [-3.55, 3.55]) { s.box('aluDark', 0.16, 1.5, 0.4, x, 3.4, -1.1, 0.03); for (const y of [3.05, 3.75]) s.cyl('rubber', 0.1, 0.1, 0.2, x - Math.sign(x) * 0.17, y, -0.98, 20, [0, 0, Math.PI / 2]); }
   s.box('alu', 5.2, 0.05, 0.62, 0.9, 4.375, -1.95, 0.01);
   s.box('cover', 1.5, 1.0, 1.1, -2.9, 4.85, -2.0, 0.08);              // service box
-  s.cyl('hose', 0.34, 0.34, 1.7, -2.9, 5.9, -2.0, 32); s.cyl('alu', 0.4, 0.4, 0.14, -2.9, 5.4, -2.0, 32);
+  s.cyl('hose', 0.34, 0.34, 0.6, -2.9, 5.5, -2.0, 32); s.cyl('alu', 0.4, 0.4, 0.14, -2.9, 5.4, -2.0, 32);
   // board racks beside the base, one before and one after drilling
   for (const sx of [-1, 1]) {
     const x = sx * 5.1, z = 1.125;
@@ -181,7 +181,7 @@ export function buildMachine(M) {
   const ids = Object.keys(HOLES).map(Number), dummy = new THREE.Object3D();
   const holes = new THREE.InstancedMesh(new THREE.CircleGeometry(BIT.dia / 200, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0b0806 }), 20);
   const rings = new THREE.InstancedMesh(new THREE.RingGeometry(0.021, 0.031, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), 20);
-  ids.forEach((id, i) => { const [x, y] = HOLES[id]; dummy.position.set((x - CX) * MM, TOP + 0.004, -y * MM); dummy.updateMatrix(); rings.setMatrixAt(i, dummy.matrix); rings.setColorAt(i, new THREE.Color(0x0c2b2a)); });
+  ids.forEach((id, i) => { const [x, y] = HOLES[id]; dummy.position.set((x - CX) * MM, TOP + 0.004, -y * MM); dummy.updateMatrix(); rings.setMatrixAt(i, dummy.matrix); rings.setColorAt(i, new THREE.Color(0x0c1230)); });
   rings.renderOrder = 3; holes.renderOrder = 3; holes.frustumCulled = rings.frustumCulled = false;
   board.add(holes, rings); table.add(board, nextBoard);
 
@@ -247,7 +247,7 @@ export function buildMachine(M) {
     ids.forEach((id, i) => {
       const [x, y] = HOLES[id], on = doneSet.has(id);
       dummy.position.set((x - CX) * MM, TOP + 0.002, -y * MM); dummy.scale.setScalar(on ? 1 : 1e-4); dummy.updateMatrix(); holes.setMatrixAt(i, dummy.matrix); dummy.scale.setScalar(1);
-      rings.setColorAt(i, col.set(on ? '#f4fff9' : '#0c2b2a'));
+      rings.setColorAt(i, col.set(on ? '#ffffff' : '#0c1230'));
     });
     holes.instanceMatrix.needsUpdate = rings.instanceColor.needsUpdate = true;
   };
@@ -321,7 +321,7 @@ class Flex {
     this.chain(this.cx, this.nx, 0.2, x - 0.6, 0.3, (o, u, v, a) => { o.position.set(u, 4.49 + v, -1.95); o.rotation.set(0, 0, a); });
     this.chain(this.cy, this.ny, 1.4, 3.2 - tz, 0.25, (o, u, v, a) => { o.position.set(2.7, 0.15 + v, 0.8 - u); o.rotation.set(0, Math.PI / 2, a, 'YXZ'); });
     const V = (...p) => new THREE.Vector3(...p);
-    this.rib(new THREE.CatmullRomCurve3([V(x, TOP + 0.28 + fy, 0.44), V(x - 0.02, TOP + 0.75 + fy, 0.52), V(x - 0.35, 2.9, 0.75), V(x - 0.9, 4.6, 0.5), V((x - 2.9) / 2 - 0.4, 6.6, -0.8), V(-2.9, 7.4, -1.9), V(-2.9, 6.7, -2.0)], false, 'centripetal'), 0.082, 0.013);
+    this.rib(new THREE.CatmullRomCurve3([V(x, TOP + 0.28 + fy, 0.44), V(x - 0.02, TOP + 0.75 + fy, 0.52), V(x - 0.35, 2.9, 0.75), V(x - 0.9, 4.6, 0.5), V((x - 2.9) / 2 - 0.4, 5.85, -0.8), V(-2.75, 6.4, -1.75), V(-2.9, 5.75, -2.0)], false, 'centripetal'), 0.082, 0.013);
     this.t2.forEach((f, i) => { const s = i ? 1 : -1; f(new THREE.CatmullRomCurve3([V(x + s * 0.28, 4.32 + zy, 0.02), V(x + s * 0.28, 4.75 + zy, 0.0), V(x + s * 0.24, 5.1, -0.45), V(x + s * 0.2, 4.85, -0.95)]), 0.035); });
   }
 }

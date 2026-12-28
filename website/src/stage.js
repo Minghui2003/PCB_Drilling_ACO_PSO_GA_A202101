@@ -14,6 +14,7 @@ import { RouteLine, Pheromone } from './overlay.js';
 import { Macro } from './macro.js';
 import { SHOTS, TIERS } from './shots.js';
 
+export const DOME = [0x676d78, 0xc6ccd4]; // studio wall behind the softboxes, low and high
 const V = (a) => new THREE.Vector3(...a);
 
 class Mirror { // one flat reflecting plane at height y
@@ -56,7 +57,7 @@ export class Stage {
     gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.0;
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(30, 1, 0.1, 120);
     this.M = makeMaterials(gl);
-    this.scene.environment = this.studio(); this.scene.background = new THREE.Color(0x9dc4b7); this.scene.environmentIntensity = 0.8;
+    this.scene.environment = this.studio(); this.scene.background = new THREE.Color(0xc9d0d9); this.scene.environmentIntensity = 0.8;
     this.floorMirror = new Mirror(FLOOR, 512, 9, 0.9); this.topMirror = new Mirror(TOP, 1024, 8, 0.62);
     addMirror(this.M.floor, this.floorMirror.u); addMirror(this.M.copper, this.topMirror.u);
     // seamless cyclorama
@@ -70,13 +71,13 @@ export class Stage {
     this.route = new RouteLine(this.m.board); this.pher = new Pheromone(this.m.board, data.tau);
     this.macro = new Macro(this.M, this.scene.environment);
     this.macroCam = new THREE.PerspectiveCamera(24, 1, 0.5, 80);
-    this.shot = { p: V(SHOTS.hero[0]), t: V(SHOTS.hero[1]), f: SHOTS.hero[2], k: 0 }; this.view = { p: this.shot.p.clone(), t: this.shot.t.clone(), f: this.shot.f, k: 0 };
-    this.shift = [0, 0]; this.orbit = [0, 0]; this.orbitNow = [0, 0]; this.useMacro = false;
+    const h = SHOTS.hero; this.shot = { p: V(h.p), t: V(h.t), f: h.f, k: 0, r: 0, x: 0, y: 0, need: h.need }; this.view = { ...this.shot, p: this.shot.p.clone(), t: this.shot.t.clone() };
+    this.orbit = [0, 0]; this.orbitNow = [0, 0]; this.useMacro = false;
     this.setTier(tier);
   }
   studio() { // softboxes the metal reflects
     this.boxes = []; const s = new THREE.Scene(), box = (c, i, w, h, p, look = [0, 0, 0]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide })); m.position.set(...p); m.lookAt(...look); s.add(m); m.updateMatrixWorld(); const e = m.matrixWorld.elements, k = m.material.color; if (i > 1) this.boxes.push({ c: p, u: [e[0] * w / 2, e[1] * w / 2, e[2] * w / 2], v: [e[4] * h / 2, e[5] * h / 2, e[6] * h / 2], e: [k.r, k.g, k.b] }); };
-    const g = new THREE.SphereGeometry(40, 48, 32), col = [], p = g.attributes.position, a = new THREE.Color(0x5d6f6a), b = new THREE.Color(0xb9cfc7), c = new THREE.Color();
+    const g = new THREE.SphereGeometry(40, 48, 32), col = [], p = g.attributes.position, a = new THREE.Color(DOME[0]), b = new THREE.Color(DOME[1]), c = new THREE.Color();
     for (let i = 0; i < p.count; i++) { c.copy(a).lerp(b, THREE.MathUtils.smoothstep(p.getY(i) / 40, -0.6, 0.7)).multiplyScalar(0.8); col.push(c.r, c.g, c.b); }
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); s.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
     box(0xffffff, 9, 16, 9, [0, 24, 6]); box(0xfff0dd, 6, 5, 20, [-26, 10, 8]); box(0xffffff, 5, 3, 18, [24, 8, 12]); box(0xe8f6ff, 5, 22, 4, [0, 12, -28]); box(0xffffff, 3.2, 16, 9, [6, 13, 28]); box(0x101a19, 1, 40, 3, [0, 1.5, 32]);
@@ -87,10 +88,10 @@ export class Stage {
     this.key.shadow.mapSize.set(q.shadow, q.shadow); this.key.shadow.map?.dispose(); this.key.shadow.map = null;
     this.composer?.dispose(); const c = (this.composer = new EffectComposer(this.gl, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType })));
     const ao = (this.ao = q.ao ? new N8AOPass(this.scene, this.cam, 4, 4) : Object.assign(new RenderPass(this.scene, this.cam), { configuration: {}, setQualityMode() {} })), k = ao.configuration;
-    k.gammaCorrection = false; k.aoRadius = 0.9; k.distanceFalloff = 1; k.intensity = 3.2; k.color = new THREE.Color(0x06201d); k.halfRes = q.ao === 1; ao.setQualityMode(q.ao === 2 ? 'Medium' : 'Low');
+    k.gammaCorrection = false; k.aoRadius = 0.9; k.distanceFalloff = 1; k.intensity = 3.2; k.color = new THREE.Color(0x0a0f1f); k.halfRes = q.ao === 1; ao.setQualityMode(q.ao === 2 ? 'Medium' : 'Low');
     c.addPass(ao);
     if (q.bloom) c.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.1, 0.5, 1.6));
-    this.grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uFade: { value: 0 }, uV: { value: 0.16 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: 'uniform sampler2D tDiffuse; uniform float uFade,uV; varying vec2 vUv; void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; vec2 d=vUv-.5; c*=1.-uV*smoothstep(.15,.62,dot(d,d)*1.6); gl_FragColor=vec4(mix(c,vec3(.27,.46,.40),uFade),1.); }' });
+    this.grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uFade: { value: 0 }, uV: { value: 0.08 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: 'uniform sampler2D tDiffuse; uniform float uFade,uV; varying vec2 vUv; void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; vec2 d=vUv-.5; c*=1.-uV*smoothstep(.15,.62,dot(d,d)*1.6); gl_FragColor=vec4(mix(c,vec3(.8),uFade),1.); }' });
     c.addPass(this.grade); c.addPass(new OutputPass()); c.addPass(new SMAAPass());
     this.topMirror.u.k.value = this.floorMirror.u.k.value = 0;
     if (q.mirror) { this.topMirror.rt.setSize(q.mirror, q.mirror); this.floorMirror.rt.setSize(512, 512); }
@@ -102,18 +103,18 @@ export class Stage {
     this.gl.setPixelRatio(r); this.gl.setSize(w, h, false); this.composer.setPixelRatio(r); this.composer.setSize(w, h);
     this.dirty = this.full = true;
   }
-  lookFrom(p, t, f, k = 0) { this.shot.k = k; this.shot.p.copy(p); this.shot.t.copy(t); this.shot.f = f; }
+  lookFrom(p, t, o) { this.shot.p.copy(p); this.shot.t.copy(t); Object.assign(this.shot, o); }
   frame(dt, snap = false) {
     const v = this.view, s = this.shot, k = snap ? 1 : 1 - Math.exp(-dt * 5.5), e = (a, b) => Math.abs(a - b);
-    const before = v.p.distanceToSquared(s.p) + v.t.distanceToSquared(s.t) + e(v.f, s.f) + e(v.k, s.k) + e(this.orbit[0], this.orbitNow[0]) + e(this.orbit[1], this.orbitNow[1]);
-    v.p.lerp(s.p, k); v.t.lerp(s.t, k); v.f += (s.f - v.f) * k; v.k += (s.k - v.k) * k; const fx = v.k * this.m.carriage.position.x; for (const i of [0, 1]) this.orbitNow[i] += (this.orbit[i] - this.orbitNow[i]) * k;
+    const before = v.p.distanceToSquared(s.p) + v.t.distanceToSquared(s.t) + e(v.f, s.f) + e(v.k, s.k) + e(v.r, s.r) + e(v.x, s.x) + e(v.y, s.y) + e(v.need, s.need) + e(this.orbit[0], this.orbitNow[0]) + e(this.orbit[1], this.orbitNow[1]);
+    v.p.lerp(s.p, k); v.t.lerp(s.t, k); for (const q of ['f', 'k', 'r', 'x', 'y', 'need']) v[q] += (s[q] - v[q]) * k; const fx = v.k * this.m.carriage.position.x, fz = v.r * this.m.table.position.z; for (const i of [0, 1]) this.orbitNow[i] += (this.orbit[i] - this.orbitNow[i]) * k;
     for (const cam of [this.cam, this.macroCam]) {
-      const macro = cam === this.macroCam, asp = this.w / this.h, tight = asp < 1.25 ? Math.min(1.9, 1.25 / asp) : Math.max(1, Math.min(1.14, 1.9 / asp));
+      const macro = cam === this.macroCam, asp = this.w / this.h, seen = asp * (1 - 2 * Math.abs(v.x)), tight = Math.min(2, Math.max(1, (macro ? 1 : v.need) / seen));
       const sp = new THREE.Spherical().setFromVector3(macro ? new THREE.Vector3(2.6, 3.0, 17) : v.p.clone().sub(v.t));
       sp.theta += this.orbitNow[0]; sp.phi = THREE.MathUtils.clamp(sp.phi + this.orbitNow[1], 0.02, 1.52); sp.radius *= tight; if (!macro) this.dist = sp.radius;
-      const t = macro ? new THREE.Vector3(0, 0.1, 0) : v.t; const c = macro ? t : t.clone().setX(t.x + fx); cam.position.setFromSpherical(sp).add(c); cam.lookAt(c);
+      const t = macro ? new THREE.Vector3(0, 0.1, 0) : v.t; const c = macro ? t : t.clone().add(new THREE.Vector3(fx, 0, fz)); cam.position.setFromSpherical(sp).add(c); cam.lookAt(c);
       cam.fov = macro ? 24 : v.f; cam.aspect = asp;
-      cam.setViewOffset(this.w, this.h, -this.shift[0] * this.w, -this.shift[1] * this.h, this.w, this.h); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+      cam.setViewOffset(this.w, this.h, -v.x * this.w, -v.y * this.h, this.w, this.h); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
     }
     return before > 1e-7;
   }

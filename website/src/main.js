@@ -32,16 +32,17 @@ const seg = (box, items, get, set) => {
 };
 $('#picks').replaceChildren(...ROUTES.map((r) => {
   const b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--c', COL[r.id]);
-  b.innerHTML = `<b>${r.label}</b><span>${f2(routeLength(r.tour))} mm</span><span>${f2(batchTime(r.tour, brief))} min</span>`;
+  const m = batchTime(r.tour, brief), d = brief.deadline - m;
+  b.innerHTML = `<b>${r.label}</b><span>${f2(routeLength(r.tour))} mm</span><span>${f2(m)} min</span><span class="${d < 0 ? 'late' : ''}">${f2(Math.abs(d))} ${d < 0 ? 'late' : 'early'}</span>`;
   b.onclick = () => { run.picked = r; setRoute(r); run.t = 0; play(true); paintPick(); }; b.r = r; return b;
 }));
 function paintPick() {
   $$('#picks button').forEach((b) => b.setAttribute('aria-pressed', b.r === run.picked));
   const r = run.picked, L = routeLength(r.tour), L0 = routeLength(NN.tour), b = batchTime(r.tour, brief), d = brief.deadline - b;
-  $('#routeText').textContent = `${cycleTime(r.tour, brief).toFixed(3)} s per board. 480 boards finish ${f2(Math.abs(d))} minutes ${d >= 0 ? 'early' : 'late'}.` + (r === NN ? ' This is the rule the factory uses now.' : ` It travels ${f2((1 - L / L0) * 100)}% less than nearest neighbour.`);
+  $('#routeText').textContent = `${cycleTime(r.tour, brief).toFixed(3)} s per board, so 480 boards finish ${f2(Math.abs(d))} minutes ${d >= 0 ? 'early' : 'late'}.` + (r === NN ? ' This is the rule the factory uses now.' : ` It travels ${f2((1 - L / L0) * 100)}% less than nearest neighbour.`);
 }
 paintPick();
-seg($('#speeds'), [[0.25, '¼ speed'], [1, 'True speed'], [4, '4×']], () => run.rate, (v) => { run.rate = v; play(true); });
+seg($('#speeds'), [[0.25, '¼'], [1, 'True speed'], [4, '4×']], () => run.rate, (v) => { run.rate = v; play(true); });
 seg($('#cams'), [['work', 'Board'], ['close', 'Bit'], ['hero', 'Machine']], () => shot, (v) => { shot = v; readScroll(); });
 const drawMap = routeMap($('#map')), scrub = $('#scrub');
 scrub.oninput = () => { play(false); run.t = (scrub.value / 1000) * run.cyc.total; wake = 3; };
@@ -51,7 +52,7 @@ $('#play').onclick = () => play(!run.play);
 
 /* ---- search section ---- */
 const ABOUT = {
-  ACO: 'Each ant builds a route one hole at a time. It prefers near holes and strong trails. Short routes leave more pheromone, and 10% of it evaporates after every 20 ants. The dark bands on the board are that trail.',
+  ACO: 'Each ant builds a route one hole at a time. It prefers near holes and strong trails. Short routes leave more pheromone, and 10% of it evaporates after every 20 ants. The blue bands on the board are that trail.',
   PSO: 'Each of the 30 particles holds one number per hole. Sorting the numbers gives the drilling order. A small change in one number can move a hole far along the route, so progress is uneven.',
   GA: 'Fifty routes mix by order crossover, and 20% of the children also get two holes swapped. Only the best fifty survive each round. The group soon looks alike and improves slowly after that.',
 };
@@ -85,14 +86,16 @@ const KNOBS = [['handling', 'Handling per board', 2, 10, 0.1, (v) => `${v.toFixe
 const minGap = Math.min(...Object.keys(HOLES).flatMap((a) => [0, ...Object.keys(HOLES)].filter((b) => a !== b).map((b) => gap(+a, +b))));
 const drawBars = bars($('#bars'), ROUTES);
 $('#knobs').innerHTML = KNOBS.map(([k, l, a, b, s]) => `<label>${l}<output id="o-${k}"></output><input type="range" data-k="${k}" min="${a}" max="${b}" step="${s}"></label>`).join('');
+const PRESET = { brief: {}, six: { handling: 6 }, real: { acc: 5000 } };
 function paintJob() {
+  $$('[data-preset]').forEach((b) => b.setAttribute('aria-pressed', JSON.stringify({ ...brief, ...PRESET[b.dataset.preset] }) === JSON.stringify(job)));
   for (const [k, , , , , fmt] of KNOBS) { $(`#o-${k}`).textContent = fmt(job[k]); $(`[data-k=${k}]`).value = job[k]; }
   const t = drawBars(job), a = t[1], per = (job.deadline * 60) / job.boards, exact = !job.acc || job.speed ** 2 / job.acc <= minGap, room = per - cycleTime(ACO.tour, { ...job, handling: 0 });
   $('#shiftText').textContent = `The ACO route finishes in ${f2(a)} minutes, ${f2(Math.abs(job.deadline - a))} ${a <= job.deadline ? 'early' : 'late'}. ` + (room <= 0 ? 'That leaves no time for handling.' : !exact ? `On this route, handling can take up to ${f2(Math.floor(room * 100) / 100)} s per board.` : `With these settings, handling can take up to ${f2(Math.floor(room * 100) / 100)} s per board. Beyond that, no drilling order can meet the limit.`);
   if (section?.id === 'shift') setRoute(ACO, job); wake = 3;
 }
 $('#knobs').oninput = (e) => { job[e.target.dataset.k] = +e.target.value; paintJob(); };
-$$('[data-preset]').forEach((b) => (b.onclick = () => { job = { ...brief, ...{ six: { handling: 6 }, real: { acc: 5000 } }[b.dataset.preset] }; paintJob(); }));
+$$('[data-preset]').forEach((b) => (b.onclick = () => { job = { ...brief, ...PRESET[b.dataset.preset] }; paintJob(); }));
 paintJob();
 
 /* ---- drill file ---- */
@@ -101,25 +104,35 @@ $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(['H
 
 /* ---- drilling cycle steps ---- */
 const STEP_TXT = { settle: 'Axes settle over the hole', clamp: 'Foot lands and holds the board', feed: `Bit feeds down at ${BIT.feed} mm/s`, retract: 'Bit pulls out at 423 mm/s', release: 'Foot lifts, ready to move' };
+const CUTS = DRILL_STEPS.map((s) => `<i data-s="${s.id}" style="flex:${s.t * 1000}"></i>`).join('');
+$('#strip').innerHTML = CUTS + '<u></u>';
 $('#drillSteps').innerHTML = DRILL_STEPS.map((s) => `<li data-s="${s.id}"><span>${STEP_TXT[s.id]}</span><span>${(s.t * 1000).toFixed(0)} ms</span></li>`).join('');
 function paintMacro(u) {
   let t0 = 0; const t = u * 0.2, now = drillPose(u).id;
-  for (const s of DRILL_STEPS) { const li = $(`#drillSteps [data-s=${s.id}]`); li.style.setProperty('--k', Math.min(1, Math.max(0, (t - t0) / s.t))); li.classList.toggle('on', s.id === now); t0 += s.t; }
+  for (const s of DRILL_STEPS) { const li = $(`#drillSteps [data-s=${s.id}]`); for (const e of [li, $(`#strip [data-s=${s.id}]`)]) { e.style.setProperty('--k', Math.min(1, Math.max(0, (t - t0) / s.t))); e.classList.toggle('on', s.id === now); } t0 += s.t; }
+  $('#strip u').style.left = `${u * 100}%`;
   text($('#mT'), `${(t * 1000).toFixed(0)} ms`); text($('#mZ'), `${f2(drillPose(u).tip)} mm`);
   text($('#mR'), `${Math.floor(Math.max(0, Math.min(t - 0.066, DRILL_STEPS[2].t)) * (BIT.rpm / 60))}`);
 }
 paintMacro(0);
 
 /* ---- scroll drives the camera ---- */
-const anchors = $$('[data-shot]').map((el) => ({ el, sec: el.closest('section') })), links = $$('nav a'), lead = $('#lead');
+const anchors = $$('[data-shot]').map((el) => ({ el, sec: el.closest('section') })), links = $$('nav a'), lead = $('#lead'), sheet = $('#routes');
 const A = { p: new THREE.Vector3(), t: new THREE.Vector3() }, B = { p: new THREE.Vector3(), t: new THREE.Vector3() };
 let leadStep = null;
 function readScroll() {
-  const top = isSmall() ? innerHeight * 0.48 : 0, mid = top + (innerHeight - top) * 0.5;
+  const top = isSmall() ? innerHeight * 0.46 : 0, mid = top + (innerHeight - top) * 0.5;
   let cur = anchors[0], next = null, k = 0;
   for (let i = 0; i < anchors.length; i++) { const r = anchors[i].el.getBoundingClientRect(); if (r.top <= mid) { cur = anchors[i]; next = anchors[i + 1]; const span = Math.min(innerHeight * 0.5, r.height * 0.6); k = Math.max(0, 1 - (r.bottom - mid) / span) * 0.5; if (i) { const q = Math.max(0, 1 - (mid - r.top) / span) * 0.5; if (q > 0) { next = cur; cur = anchors[i - 1]; k = 1 - q; } } } }
-  const own = k > 0.5 ? next : cur, name = (a) => (a.sec.id === 'routes' ? shot : a.el.dataset.shot), sa = SHOTS[name(cur)], sb = SHOTS[name(next ?? cur)], e = k * k * (3 - 2 * k);
-  if (stage) { A.p.set(...sa[0]).lerp(B.p.set(...sb[0]), e); A.t.set(...sa[1]).lerp(B.t.set(...sb[1]), e); stage.lookFrom(A.p, A.t, sa[2] + (sb[2] - sa[2]) * e, (sa[3] ?? 0) + ((sb[3] ?? 0) - (sa[3] ?? 0)) * e); const w = own.sec.classList.contains('wide'); stage.shift = isSmall() ? [0, 0] : [w ? 0.24 : own.sec.className === 'hero' ? 0.185 : 0.155, w ? -0.02 : 0]; }
+  const own = k > 0.5 ? next : cur, name = (a) => (a.sec.id === 'routes' ? shot : a.el.dataset.shot), e = k * k * (3 - 2 * k);
+  if (stage) {
+    // the sheet covers the left side, so the subject moves to the middle of what is left
+    const cover = isSmall() ? 0 : sheet.getBoundingClientRect().width / innerWidth / 2;
+    const pose = (a) => { const s = SHOTS[name(a)], on = a.sec.classList.contains('sheet'); return { ...s, x: isSmall() ? 0 : on ? cover : s.x ?? 0, y: isSmall() || on ? 0 : s.y ?? 0 }; };
+    const a = pose(cur), b = pose(next ?? cur), mix = (q) => (a[q] ?? 0) + ((b[q] ?? 0) - (a[q] ?? 0)) * e;
+    A.p.set(...a.p).lerp(B.p.set(...b.p), e); A.t.set(...a.t).lerp(B.t.set(...b.t), e);
+    stage.lookFrom(A.p, A.t, { f: mix('f'), k: mix('spin'), r: mix('ride'), x: mix('x'), y: mix('y'), need: mix('need') });
+  }
   if (own.sec !== section) { section = own.sec; enter(); }
   leadStep = !isSmall() && own.el.dataset.at && (k < 0.12 || k > 0.88) ? own.el : null;
   if (section.id === 'hole') { const r = section.getBoundingClientRect(); macroU = Math.min(1, Math.max(0, (top - r.top) / (r.height - (innerHeight - top)))); macroU = Math.min(1, Math.max(0, (macroU - 0.04) / 0.92)); paintMacro(macroU); }
@@ -137,7 +150,22 @@ addEventListener('scroll', () => { stopTrace(); readScroll(); }, { passive: true
 /* ---- readout ---- */
 const D = Object.fromEntries(['Route', 'X', 'Y', 'Z', 'V', 'L', 'H', 'T', 'P'].map((k) => [k, $('#d' + k)]));
 const DOING = { move: 'Moving', handling: 'Changing board', settle: 'Settling', clamp: 'Clamping', feed: 'Drilling', retract: 'Pulling out', release: 'Lifting' };
+const tape = $('#tape'), bar = $('#tape i'); let tapeKey = '', seekable = false;
+function drawTape(tour, done, holes, seek) {
+  const key = tour.join(); seekable = seek; tape.classList.toggle('seek', seek);
+  if (key !== tapeKey) {
+    tapeKey = key; $$('b', tape).forEach((b) => b.remove()); const L = routeLength(tour), p = [0, ...tour, 0]; let d = 0;
+    p.forEach((h, i) => { if (i) d += gap(p[i - 1], h); const b = document.createElement('b'); b.textContent = h || 'H'; b.style.left = `${(d / L) * 100}%`; tape.append(b); }); tape.total = L;
+  }
+  bar.style.width = `${Math.min(100, (done / tape.total) * 100)}%`; $$('b', tape).forEach((b, i) => b.classList.toggle('on', i <= holes));
+}
+// click the tape to jump to that point of the route
+const seek = (e) => { if (!seekable) return; const r = tape.getBoundingClientRect(), d = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * run.cyc.length; let a = 0, b = run.cyc.tDone; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (run.cyc.at(m).dist < d) a = m; else b = m; } stopTrace(); run.t = b; wake = 3; };
+tape.onpointerdown = (e) => { tape.setPointerCapture(e.pointerId); seek(e); }; tape.onpointermove = (e) => { if (tape.hasPointerCapture(e.pointerId)) seek(e); };
 function readout(p) {
+  tape.classList.toggle('off', mode === 'macro');
+  if (mode === 'run') drawTape(run.route.tour, p.dist, p.kind === 'handling' ? 21 : p.holes, true);
+  else if (mode === 'inspect') { const r = section.id === 'search' ? best()[2] : picked.tour; drawTape(r, 1e9, 21, false); }
   if (mode === 'run') {
     text(D.Route, run.route.label); text(D.X, f2(p.x)); text(D.Y, f2(p.y + (stage?.m.out ?? 0) * 100)); text(D.Z, f2(p.tip)); text(D.V, `${p.v.toFixed(0)} mm/s`);
     text(D.L, `${f2(p.dist)} mm`); text(D.H, `${p.holes} of ${N}`); text(D.T, `${p.t.toFixed(3)} s`); text(D.P, DOING[p.step] ?? '');
@@ -166,7 +194,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape') stopTrace(); });
 /* ---- drag to look around ---- */
 {
   let d = null; const host = window;
-  host.addEventListener('pointerdown', (e) => { if (!stage || e.button || e.target.closest('.col,.top,#dro')) return; if (e.pointerType === 'touch' && !e.target.closest('#stage')) return; d = [e.clientX, e.clientY, ...stage.orbit]; document.body.classList.add('drag'); stopTrace(); });
+  host.addEventListener('pointerdown', (e) => { if (!stage || e.button || e.target.closest('.col,.plate,.top,#dro')) return; if (e.pointerType === 'touch' && !e.target.closest('#stage')) return; d = [e.clientX, e.clientY, ...stage.orbit]; document.body.classList.add('drag'); stopTrace(); });
   host.addEventListener('pointermove', (e) => { if (!d) return; stage.orbit = [d[2] - (e.clientX - d[0]) * 0.005, THREE.MathUtils.clamp(d[3] - (e.clientY - d[1]) * 0.004, -0.7, 0.5)]; wake = 3; });
   for (const t of ['pointerup', 'pointercancel']) host.addEventListener(t, () => { d = null; document.body.classList.remove('drag'); });
   $('#stage').style.touchAction = 'pan-y';
@@ -198,7 +226,7 @@ function loop(now) {
     const moving = stage.frame(dt), busy = drawStage(p, dt), active = moving || busy || stage.dirty || blend < 1 || (mode === 'run' && run.play);
     if (!probing(raw) && (active || wake > 0)) { wake--; stage.dirty = false; stage.render(); if (active && raw < 0.5) { acc += raw; cnt++; } }
     if (cnt >= 45) { tune((acc / cnt) * 1000); acc = cnt = 0; }
-    let on = 0; if (leadStep && stage.view.p.distanceTo(stage.shot.p) < 0.8) { const o = { table: stage.m.table, carriage: stage.m.carriage }[leadStep.dataset.on], v = new THREE.Vector3(...leadStep.dataset.at.split(',').map(Number)); if (o) v.add(o.position); const [x, y] = stage.project(v), b = $('h2', leadStep).getBoundingClientRect(); on = 1; const l = $('line', lead), c = $('circle', lead); l.setAttribute('x1', Math.min(b.right + 14, x)); l.setAttribute('y1', b.top + b.height / 2); l.setAttribute('x2', x); l.setAttribute('y2', y); c.setAttribute('cx', x); c.setAttribute('cy', y); }
+    let on = 0; if (leadStep && stage.view.p.distanceTo(stage.shot.p) < 0.8) { const o = { table: stage.m.table, carriage: stage.m.carriage }[leadStep.dataset.on], v = new THREE.Vector3(...leadStep.dataset.at.split(',').map(Number)); if (o) v.add(o.position); const [x, y] = stage.project(v), b = $('.plate', leadStep).getBoundingClientRect(), o0 = $('#stage').getBoundingClientRect().top; on = 1; const l = $('line', lead), c = $('circle', lead); l.setAttribute('x1', Math.min(b.right, Math.max(b.left, x))); l.setAttribute('y1', Math.min(b.bottom, Math.max(b.top, y + o0)) - o0); l.setAttribute('x2', x); l.setAttribute('y2', y); c.setAttribute('cx', x); c.setAttribute('cy', y); }
     lead.style.opacity = on;
   }
   readout(p);
@@ -240,7 +268,7 @@ async function boot() {
   const want = new URLSearchParams(location.search).get('gfx'), tier = TIERS[want] ? want : guess(); if (TIERS[want]) { auto = false; $('#gfx').value = want; }
   if (!tier) { noGL(); return; }
   try {
-    await Promise.race([document.fonts.load('700 20px "Mona Sans Variable"'), new Promise((r) => setTimeout(r, 2500))]);
+    await Promise.race([document.fonts.load('700 20px "Sofia Sans Variable"'), new Promise((r) => setTimeout(r, 2500))]);
     const { Stage } = await import('./stage.js'); const s = new Stage($('#gl'), tier);
     const fit = () => { const b = $('#stage').getBoundingClientRect(); s.size(Math.max(1, b.width), Math.max(1, b.height)); stopTrace(); stage && readScroll(); };
     fit(); stage = s; section = null; readScroll(); s.frame(0, true); blend = 1;

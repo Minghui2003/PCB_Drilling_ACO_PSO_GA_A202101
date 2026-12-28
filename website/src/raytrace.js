@@ -3,11 +3,13 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { MeshBVH, MeshBVHUniformStruct, FloatVertexAttributeTexture, BVHShaderGLSL, SAH } from 'three-mesh-bvh';
+import { DOME } from './stage.js';
 import { TOP, BOARD_W, BOARD_D, BOARD_CZ, FLOOR } from './machine.js';
 
 const quadVert = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
 const ROUGH = { alu: 0.37, aluDark: 0.37, copper: 0.36 }; // mean of the roughness maps
 
+const dome = DOME.map((h) => { const c = new THREE.Color(h); return `vec3(${[c.r, c.g, c.b].map((v) => v.toFixed(4))})`; }).join(',');
 function frag(boxes, nMat) {
   return /* glsl */`
 precision highp float; precision highp int; precision highp isampler2D; precision highp usampler2D;
@@ -22,7 +24,7 @@ varying vec2 vUv;
 uint s0; float rnd(){ s0=s0*747796405u+2891336453u; uint w=((s0>>((s0>>28u)+4u))^s0)*277803737u; w=(w>>22u)^w; return float(w)/4294967296.; }
 vec2 rnd2(){ return vec2(rnd(),rnd()); }
 void frame3(vec3 n,out vec3 t,out vec3 b){ float s=n.z>=0.?1.:-1.; float a=-1./(s+n.z),c=n.x*n.y*a; t=vec3(1.+s*n.x*n.x*a,s*c,-s*n.x); b=vec3(c,s+n.y*n.y*a,-n.y); }
-vec3 dome(vec3 d){ return mix(vec3(.1097,.1587,.1441),vec3(.4851,.6239,.5711),smoothstep(-.6,.7,d.y))*.8; }
+vec3 dome(vec3 d){ return mix(${dome},smoothstep(-.6,.7,d.y))*.8; }
 // the softboxes sit at infinity like the light map of the live view
 bool hitBox(int i,vec3 d){ vec3 n=cross(boxU[i],boxV[i]); float k=dot(d,n); if(abs(k)<1e-6) return false; float t=dot(boxC[i],n)/k; if(t<=0.) return false; vec3 q=d*t-boxC[i]; return abs(dot(q,boxU[i]))<=dot(boxU[i],boxU[i])&&abs(dot(q,boxV[i]))<=dot(boxV[i],boxV[i]); }
 float boxPdf(int i,vec3 d){ vec3 n=cross(boxU[i],boxV[i]); float A=4.*length(n); n=normalize(n); float k=abs(dot(d,n)); float t=dot(boxC[i],n)/dot(d,n); return t*t/(k*A*float(NB)); }
@@ -87,7 +89,7 @@ export class Tracer {
         keyDir: stage.key.position.clone().sub(stage.key.target.position).normalize(), keyE: C([stage.key.color.r, stage.key.color.g, stage.key.color.b]).multiplyScalar(stage.key.intensity),
         rimDir: stage.rim.position.clone().normalize(), rimE: C([stage.rim.color.r, stage.rim.color.g, stage.rim.color.b]).multiplyScalar(stage.rim.intensity), floorCol: C([M.floor.color.r, M.floor.color.g, M.floor.color.b]),
       }).map(([k, value]) => [k, { value }])) });
-      this.show = new THREE.ShaderMaterial({ vertexShader: quadVert, depthTest: false, depthWrite: false, uniforms: { t: { value: null }, s: { value: null }, k: { value: 0 } }, fragmentShader: `uniform sampler2D t, s; uniform float k; varying vec2 vUv; void main(){ vec4 a=texture2D(t,vUv); vec3 c=a.rgb/max(a.a,1.); if(k<1.){ vec3 q=texture2D(s,vUv).rgb; q/=max(1.-dot(q,vec3(.3,.6,.1)),.02); c=mix(q,c,k); } vec2 d=vUv-.5; c*=1.-.16*smoothstep(.15,.62,dot(d,d)*1.6); gl_FragColor=vec4(c,1.); #include <tonemapping_fragment>
+      this.show = new THREE.ShaderMaterial({ vertexShader: quadVert, depthTest: false, depthWrite: false, uniforms: { t: { value: null }, s: { value: null }, k: { value: 0 } }, fragmentShader: `uniform sampler2D t, s; uniform float k; varying vec2 vUv; void main(){ vec4 a=texture2D(t,vUv); vec3 c=a.rgb/max(a.a,1.); if(k<1.){ vec3 q=texture2D(s,vUv).rgb; q/=max(1.-dot(q,vec3(.3,.6,.1)),.02); c=mix(q,c,k); } vec2 d=vUv-.5; c*=1.-.08*smoothstep(.15,.62,dot(d,d)*1.6); gl_FragColor=vec4(c,1.); #include <tonemapping_fragment>
         #include <colorspace_fragment>
         }`.replace('gl_FragColor=vec4(c,1.); #', 'gl_FragColor=vec4(c,1.);\n#') });
     }
