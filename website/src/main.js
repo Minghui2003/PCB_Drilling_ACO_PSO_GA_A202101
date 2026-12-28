@@ -258,7 +258,7 @@ function calibrate(s) {
     for (let i = 0; i < 4; i++) s.cost();
     const c = [s.cost(), s.cost(), s.cost(), s.cost()].sort((a, b) => a - b), ms = (c[1] + c[2]) / 2;
     if (ms <= 17 || s.w < 200) return;
-    if (ms > 30 && s.tier !== 'low') { s.setTier(ORDER[ORDER.indexOf(s.tier) - 1]); if (s.tier !== 'low') continue; return; }
+    if (ms > 30 && s.tier !== 'low') { s.setTier(ORDER[ORDER.indexOf(s.tier) - 1]); continue; }
     s.size(undefined, undefined, Math.max(0.72, Math.sqrt(Math.max(0, 16 / ms - 0.25) / 0.75))); return;
   }
 }

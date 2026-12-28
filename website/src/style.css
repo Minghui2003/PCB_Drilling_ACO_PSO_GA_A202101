@@ -103,12 +103,12 @@ footer{margin-top:20px;font-size:15.5px;color:var(--soft)}
 @media (max-width:1240px){.f.ph{display:none}nav{gap:18px}body{font-size:17px}}
 @media (max-height:760px) and (min-width:1001px){.pin .note{display:none}.pin .col{gap:14px}}
 @media (max-width:1000px){
-  :root{--dro:74px;--bar:46px;--sheet:100%}
+  :root{--dro:74px;--bar:46px;--sheet:100%;--gut:16px}
   html{scroll-padding-top:46svh}
   nav{display:none}.top{height:var(--bar)}
   #stage{top:var(--bar);bottom:auto;height:calc(46svh - var(--bar));z-index:5}.hero h1{letter-spacing:-.005em}
   main{padding-top:46svh}
-  .hero{height:auto;padding:24px 16px 32px}.hero h1{font-size:clamp(54px,17vw,120px);white-space:normal;margin:0}
+  .hero{height:auto;padding:24px 16px 32px}.hero h1{font-size:clamp(44px,min(17vw,13svh),120px);white-space:normal;margin:0}
   .intro{position:static;transform:none;width:auto;margin-top:18px}
   .hero,.step{background:#fff}.step,.step.low{min-height:46svh;padding:28px 16px;align-items:flex-start;justify-content:flex-start}.plate{width:100%;padding:0}
   .sheet{padding:36px 16px 44px;min-height:0}.tall{height:300svh;padding-block:0}.pin{top:46svh;height:calc(54svh - var(--dro));align-items:flex-start;padding-top:20px;overflow:hidden}
