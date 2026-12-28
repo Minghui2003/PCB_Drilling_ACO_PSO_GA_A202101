@@ -292,7 +292,7 @@ let slow = 0, seen = 0; function watch(s) { if (s > 0.25 || intro < 1) { slow = 
 const noGL = () => { root.classList.add('nogl'); $('#stage').style.background = 'linear-gradient(#07080a66,#07080a99),url(poster.jpg) 50% center/cover'; $('#gl').hidden = true; root.classList.replace('wait', 'lit'); };
 async function boot() {
   root.classList.add('wait'); measure(); readScroll(); requestAnimationFrame(loop);
-  const q = new URLSearchParams(location.search), probe = document.createElement('canvas').getContext('webgl2'); if (!probe) { noGL(); return; } probe.getExtension('WEBGL_lose_context')?.loseContext();
+  const q = new URLSearchParams(location.search); if (q.has('video')) $$('.matric').forEach((e) => e.remove()); const probe = document.createElement('canvas').getContext('webgl2'); if (!probe) { noGL(); return; } probe.getExtension('WEBGL_lose_context')?.loseContext();
   try {
     await Promise.race([Promise.all(['640 20px "Hanken Grotesk Variable"'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]);
     const lib = await import('./stage.js'), s = new lib.Stage($('#gl'), { small: isSmall(), hide: q.has('video') }); orbitTo = lib.orbitTo;
