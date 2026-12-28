@@ -19,9 +19,9 @@ export class Lab {
       const g = new THREE.Group(), a = { g, route, id: route.id }; this.root.add(g);
       const f = new Part('fixture'); f.box('aluDark', 1.97, 0.19, 2.17, 0, 0.812, BOARD_CZ, 0.03); f.box('phenolic', BOARD_W, 0.025, BOARD_D, 0, TOP - THICK - 0.013, BOARD_CZ, 0);
       for (const z of [-1.93, 0.18]) f.cyl('steel', 0.024, 0.024, 0.12, 0, TOP - 0.03, z, 20); for (const x of [-0.93, 0.93]) for (const z of [-1.9, 0.15]) f.bolt(x, 0.905, z, 0.03);
-      g.add((a.fixture = f.done(M)));
+      g.add((a.fixture = f.done(M))); a.fixture.traverse((o) => (o.renderOrder = -3));
       a.board = new THREE.Group(); g.add(a.board);
-      const c = new THREE.Mesh(core, [M.fr4, M.fr4, M.copper, M.copper, M.fr4, M.fr4]); c.position.set(0, TOP - THICK / 2, BOARD_CZ); c.castShadow = c.receiveShadow = true; a.board.add(c);
+      const c = new THREE.Mesh(core, [M.fr4, M.fr4, M.copper, M.copper, M.fr4, M.fr4]); c.position.set(0, TOP - THICK / 2, BOARD_CZ); c.castShadow = c.receiveShadow = true; c.renderOrder = -4; a.board.add(c); // front things first, so that nothing hidden gets shaded
       const marks = new THREE.Mesh(new THREE.PlaneGeometry(BOARD_W, BOARD_D).rotateX(-Math.PI / 2), (this.ink ??= new THREE.MeshBasicMaterial({ map: labels, transparent: true, depthWrite: false }))); marks.position.set(0, TOP + 0.0012, BOARD_CZ); marks.renderOrder = 1; a.board.add(marks);
       a.holes = new THREE.InstancedMesh(new THREE.CircleGeometry(BIT.dia / 200, 20).rotateX(-Math.PI / 2), (this.dark ??= new THREE.MeshBasicMaterial({ color: 0x0b0806 })), 20);
       a.rings = new THREE.InstancedMesh(new THREE.RingGeometry(0.021, 0.033, 40).rotateX(-Math.PI / 2), (this.ringM ??= new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })), 20);
@@ -33,9 +33,9 @@ export class Lab {
       q.cyl('cover', 0.078, 0.078, 0.3, 0, Y + 0.56, 0, 64); q.cyl('cover', 0.06, 0.078, 0.022, 0, Y + 0.721, 0, 64); q.cyl('ic', 0.045, 0.06, 0.03, 0, Y + 0.747, 0, 48); q.cyl('ic', 0.018, 0.018, 0.09, 0, Y + 0.79, 0, 24);
       q.cyl('gold', 0.0792, 0.0792, 0.016, 0, Y + 0.405, 0, 64); q.cyl('tin', 0.074, 0.078, 0.05, 0, Y + 0.38, 0, 64); q.cyl('tin', 0.036, 0.068, 0.045, 0, Y + 0.332, 0, 64); q.cyl('tin', 0.03, 0.03, 0.05, 0, Y + 0.29, 0, 40); q.cyl('gold', 0.0305, 0.0305, 0.008, 0, Y + 0.283, 0, 40);
       q.cyl('carbide', 0.0159, 0.0159, 0.16, 0, Y + 0.2, 0, 24); q.cyl('carbide', 0.0159, 0.004, 0.02, 0, Y + 0.12, 0, 24); q.add('carbide', bitGeometry(0.004, 0.11), 0, Y, 0);
-      a.nose = q.done(M); g.add(a.nose);
+      a.nose = q.done(M); a.nose.traverse((o) => (o.renderOrder = -5)); g.add(a.nose);
       const strip = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.03, 0.012), new THREE.MeshBasicMaterial({ color: new THREE.Color(TONE[a.id]).multiplyScalar(1.5) })); strip.position.set(0, 0.835, BOARD_CZ + 1.088); g.add(strip); // method colour
-      a.stack = new THREE.InstancedMesh(sheet, [edge, face], 480); a.stack.frustumCulled = false; a.stack.castShadow = a.stack.receiveShadow = true;
+      a.stack = new THREE.InstancedMesh(sheet, [edge, face], 480); a.stack.frustumCulled = false; a.stack.renderOrder = -4; a.stack.castShadow = a.stack.receiveShadow = true;
       for (let k = 0; k < 480; k++) { dummy.position.set((rnd() - 0.5) * 0.022, BASE + (k + 0.5) * THICK, BOARD_CZ + (rnd() - 0.5) * 0.022); dummy.rotation.y = (rnd() - 0.5) * 0.012; dummy.updateMatrix(); a.stack.setMatrixAt(k, dummy.matrix); a.stack.setColorAt(k, (k + 1) % 40 < 2 ? col.set(TONE[a.id]) : col.setRGB(0.5, 0.42, 0.25).multiplyScalar(0.72 + rnd() * 0.5)); }
       dummy.rotation.y = 0; a.stack.count = 0; a.stack.visible = false; g.add(a.stack); return a;
     });
@@ -49,7 +49,7 @@ export class Lab {
     this.bench?.traverse((o) => o.geometry?.dispose()); if (this.bench) this.root.remove(this.bench);
     const p = new Part('bench'); p.box('granite', w, 0.62, d, 0, 0.405, 0, 0.05); for (const x of [-1, 1]) for (const z of [-1, 1]) { p.box('frame', 0.42, 7.6, 0.42, x * (w / 2 - 0.5), -3.75, z * (d / 2 - 0.4), 0.04); p.cyl('rubber', 0.3, 0.34, 0.2, x * (w / 2 - 0.5), -7.9, z * (d / 2 - 0.4), 32); }
     for (const z of [-1, 1]) for (const y of [-0.15, -6.4]) p.box('frame', w - 1, 0.3, 0.3, 0, y, z * (d / 2 - 0.4), 0.03); for (const x of [-1, 1]) for (const y of [-0.15, -6.4]) p.box('frame', 0.3, 0.3, d - 0.8, x * (w / 2 - 0.5), y, 0, 0.03);
-    this.bench = p.done(this.M); this.root.add(this.bench);
+    this.bench = p.done(this.M); this.bench.traverse((o) => (o.renderOrder = -2)); this.root.add(this.bench);
   }
   home(i) { const s = this.small; return [s ? ((i % 2) - 0.5) * 2.2 : (i - 1.5) * 2.12, s ? ((i >> 1) - 0.5) * 3.8 : 0]; }
   // the row opens up to make room for the finished stacks

@@ -76,6 +76,8 @@ export class Stage {
     this.floorMirror = new Mirror(FLOOR, 512, 9, 0.9); this.topMirror = new Mirror(TOP, 1024, 8, 0.62);
     hallFloor(this.M.floor, this.floorMirror.u); addMirror(this.M.copper, this.topMirror.u);
     this.ground = new THREE.Mesh(new THREE.CircleGeometry(24, 72).rotateX(-Math.PI / 2), this.M.floor); this.ground.position.y = FLOOR; this.ground.receiveShadow = true; this.scene.add(this.ground);
+    // the strip behind the text of a method chapter is black, so nothing there needs drawing
+    this.cover = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { x: { value: 0 } }, vertexShader: 'uniform float x; void main(){ gl_Position = vec4( position.x < 0. ? -1. : x, position.y, -1., 1. ); }', fragmentShader: 'void main(){ gl_FragColor = vec4( .002, .0024, .003, 1. ); }' })); this.cover.renderOrder = -99; this.cover.frustumCulled = false; this.cover.visible = false; this.scene.add(this.cover);
     const key = (this.key = new THREE.DirectionalLight(0xffdfb8, 6.2)); key.position.set(-10, 22, 11); key.target.position.set(0, -2, -0.5); key.castShadow = true;
     Object.assign(key.shadow.camera, { left: -13, right: 13, top: 15, bottom: -13, near: 4, far: 50 }); key.shadow.radius = 1.0; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.012;
     const rim = this.rim = new THREE.DirectionalLight(0x9fc4ee, 1.5); rim.position.set(-14, 7, -11); // dusk from the windows
@@ -118,10 +120,11 @@ export class Stage {
     this.gl.setPixelRatio(r); this.gl.setSize(w, h, false); this.gl.getDrawingBufferSize(U.uRes.value); this.hall.scale = (this.level ? 0.4 : 0.6) / Math.max(1, r); this.hall.size(U.uRes.value.x, U.uRes.value.y); this.composer.setPixelRatio(r); this.composer.setSize(w, h);
     this.dirty = this.full = true;
   }
-  // 0 fast chips, 1 slower ones: no contact shading, smaller reflections and glow, 2 the slowest: no varnish either. Sharpness stays the same.
+  // 0 fast chips, 1 slower ones: no contact shading, smaller reflections and glow, 2 the slowest: no glow either. Sharpness stays the same.
   pace(level, extra = 1) {
-    this.level = level; this.extra = extra; const rich = !level; this.ao.enabled = rich; this.plain.enabled = !rich; this.topMirror.size(this.small || level ? 512 : 1024); this.floorMirror.size(level ? 256 : 512);
-    for (const m of Object.values(this.M)) { if (m.map && this.max) { m.map.anisotropy = rich ? this.max : 4; m.map.needsUpdate = true; } if (level > 1 && m.clearcoat) { m.clearcoat = 0; m.needsUpdate = true; } } this.size();
+    this.level = level; this.extra = extra; const rich = !level; this.ao.enabled = rich; this.plain.enabled = !rich; this.composer.passes[2].enabled = level < 2; this.topMirror.size(this.small || level ? 512 : 1024); this.floorMirror.size(level ? 256 : 512);
+    for (const m of Object.values(this.M)) { if (m.map && this.max) { m.map.anisotropy = rich ? this.max : 4; m.map.needsUpdate = true; } }
+    this.scene.traverse((o) => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial && ('LITE' in m.defines) === rich) { if (rich) delete m.defines.LITE; else m.defines.LITE = ''; m.needsUpdate = true; } }); this.size();
   }
   show(name) { this.set = name; this.full = true; for (const [k, o] of [['pcb', this.pcb.root], ['mach', this.m.root], ['lab', this.lab.root]]) o.visible = k === name; }
   lookFrom(p, t, o) { this.shot.p.copy(p); this.shot.t.copy(t); Object.assign(this.shot, o); }
@@ -145,8 +148,8 @@ export class Stage {
     const all = this.full || !this.level, turn = (this.tick = (this.tick ?? 0) + 1) % (this.level ? 3 : 1), even = turn === 0; this.full = false;
     this.gl.shadowMap.autoUpdate = all || this.tick % 2 === 0; this.topMirror.u.k.value = this.floorMirror.u.k.value = 0;
     this.scene.updateMatrixWorld();
-    if (this.set !== 'pcb') { if (all || this.tick % 2) this.topMirror.render(this.gl, this.scene, cam, [this.m.board, this.m.nextBoard, this.ground, this.dust.mesh, ...this.lab.at.map((a) => a.board)]); else this.topMirror.u.k.value = 1; }
-    if (this.set !== 'lab' || this.view.spread > 0.3) { if (all || turn === 1) this.floorMirror.render(this.gl, this.scene, cam, [this.ground, this.dust.mesh]); else this.floorMirror.u.k.value = 1; }
+    if (this.set !== 'pcb') { if (all || this.tick % 2) this.topMirror.render(this.gl, this.scene, cam, [this.m.board, this.m.nextBoard, this.cover, this.ground, this.dust.mesh, ...this.lab.at.map((a) => a.board)]); else this.topMirror.u.k.value = 1; }
+    if (this.set !== 'lab' || this.view.spread > 0.3) { if (all || turn === 1) this.floorMirror.render(this.gl, this.scene, cam, [this.cover, this.ground, this.dust.mesh]); else this.floorMirror.u.k.value = 1; }
     this.hall.tick(this.time, true); if (all || turn === 2) this.hall.render(cam); this.dust.u.uT.value = this.time; this.dust.u.uH.value = this.gl.getPixelRatio() * this.h; this.grade.uniforms.uT.value = this.time % 7;
     this.composer.render();
   }

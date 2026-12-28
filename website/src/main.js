@@ -199,7 +199,7 @@ addEventListener('pointermove', (e) => {
 }
 
 /* ---- main loop ---- */
-let last = 0, spin = 0, intro = calm.matches ? 1 : 0, lost = false, sway = 0; const put = {}, side = [0, 0, 0, 0];
+let last = 0, spin = 0, intro = calm.matches ? 1 : 0, rest = 0, lost = false, sway = 0; const put = {}, side = [0, 0, 0, 0];
 const css = (k, v) => { if (Math.abs((put[k] ?? -1e9) - v) > 0.25) { put[k] = v; root.style.setProperty(k, `${v.toFixed(1)}px`); } };
 function drawStage(dt) {
   const id = section?.id, s = stage; if (run.play) spin += dt * 40;
@@ -237,8 +237,9 @@ function loop(now) {
   // the hall wakes up: lamp rows switch on from the far end, then the light over the board
   if (intro < 1) { intro = Math.min(1, intro + dt / 2.6); if (intro > 0.42) root.classList.replace('wait', 'lit'); stage.on = ss(0, 0.62, intro); stage.power = ss(0.45, 1, intro) * (intro > 0.5 && intro < 0.56 ? 0.4 : 1); stage.full = true; wake = 3; }
   stage.look = look; if (run.play) stage.time += dt;
+  stage.cover.visible = !!ch && !isSmall(); stage.cover.material.uniforms.x.value = -1 + 2 * 0.275; const dim = id === 'results' || id === 'time'; // almost black behind the charts
   const moving = stage.frame(dt); drawStage(dt); stage.grade.uniforms.uFade.value = stage.fade ?? 0; pinLabels();
-  if (moving || stage.dirty || run.play || wake > 0) { wake--; stage.dirty = false; stage.render(); }
+  if (moving || stage.dirty || (run.play && (!dim || ++rest % 4 === 0)) || wake > 0) { wake--; stage.dirty = false; stage.render(); }
 }
 
 // if the page still falls behind while it runs, it drops effects one step at a time, never pixels
