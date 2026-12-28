@@ -18,14 +18,15 @@ export function convergence(box) {
   for (const v of [800, 1200, 1600, 2000]) { el('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: '#f5efe81f' }, s); el('text', { x: L - 8, y: Y(v) + 5, 'text-anchor': 'end' }, s, v); }
   for (const v of [0, 1000, 2000, 3000]) el('text', { x: X(v), y: H - 12, 'text-anchor': 'middle' }, s, v);
   el('line', { x1: L, x2: W - R, y1: Y(data.nn.len), y2: Y(data.nn.len), stroke: COL.NN, 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }, s);
+  const upto = el('rect', { x: L, y: 0, height: H }, el('clipPath', { id: 'upto' }, s)); // the bright part of the curves ends at the cursor
   const labY = { ACO: 795.6, GA: 965, PSO: 1125 }, cur = el('line', { y1: T, y2: H - B, stroke: '#f5efe860' }, s), dot = {};
   for (const m of ['PSO', 'GA', 'ACO']) {
-    el('polyline', { fill: 'none', stroke: COL[m], 'stroke-width': 2.8, 'stroke-linejoin': 'round', points: data.curves[m].map((v, i) => `${X(data.curveX[i]).toFixed(1)},${Y(v).toFixed(1)}`).join(' ') }, s);
+    const a = { fill: 'none', stroke: COL[m], 'stroke-width': 2.8, 'stroke-linejoin': 'round', points: data.curves[m].map((v, i) => `${X(data.curveX[i]).toFixed(1)},${Y(v).toFixed(1)}`).join(' ') }; el('polyline', { ...a, opacity: 0.22 }, s); el('polyline', { ...a, 'clip-path': 'url(#upto)' }, s);
     el('text', { x: W - R + 10, y: Y(labY[m]) + 5, class: 'k', style: `fill:${COL[m]}` }, s, m); dot[m] = el('circle', { r: 5.5, stroke: '#07080a', 'stroke-width': 2, fill: COL[m] }, s);
   }
   el('text', { x: W - R - 4, y: Y(1265), 'text-anchor': 'end' }, s, 'dashed: nearest neighbour, 1044.19 mm');
   return (e) => {
-    let i = data.curveX.findIndex((x) => x >= e); if (i < 1) i = 1; const a = data.curveX[i - 1], b = data.curveX[i], k = Math.max(0, (e - a) / (b - a)), out = {}; cur.setAttribute('x1', X(e)); cur.setAttribute('x2', X(e));
+    let i = data.curveX.findIndex((x) => x >= e); if (i < 1) i = 1; const a = data.curveX[i - 1], b = data.curveX[i], k = Math.max(0, (e - a) / (b - a)), out = {}; upto.setAttribute('width', X(e) - L); cur.setAttribute('x1', X(e)); cur.setAttribute('x2', X(e));
     for (const m in dot) { out[m] = data.curves[m][i - 1] * (1 - k) + data.curves[m][i] * k; dot[m].setAttribute('cx', X(e)); dot[m].setAttribute('cy', Y(out[m])); } return out;
   };
 }
@@ -48,7 +49,7 @@ export function dots(box, onPick) {
       c.addEventListener('click', go); c.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); c.go = go; all.push(c);
     }
   }
-  return all[0];
+  return all;
 }
 
 export function bars(box, routes) {

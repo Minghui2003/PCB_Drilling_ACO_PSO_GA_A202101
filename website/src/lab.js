@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { HOLES, BIT } from './sim.js';
 import { Part, boardLabels, bitGeometry, MM, CX, BOARD_W, BOARD_D, BOARD_CZ, TOP, FLOOR } from './machine.js';
 import { RouteLine, Edges, Reach } from './overlay.js';
+import { Crown } from './crown.js';
 
 export const TONE = { NN: 0xb9b2a8, ACO: 0xf0996a, PSO: 0x79aede, GA: 0xbd96da };
 const BASE = 0.93, THICK = 0.016, col = new THREE.Color(), dummy = new THREE.Object3D();
@@ -41,6 +42,7 @@ export class Lab {
     });
     // height of the full order
     this.goal = new THREE.Mesh(new THREE.BoxGeometry(1, 0.05, 0.05), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.7, 1.2) })); this.goal.position.set(0, BASE + 480 * THICK + 0.05, 1.03); this.goal.visible = false; this.root.add(this.goal);
+    this.crown = new Crown(M, TONE.ACO); this.root.add(this.crown.root); this.place = new THREE.Vector3();
     this.bench = null; this.arrange(false);
   }
   // one row on a wide screen, two by two on a phone
@@ -64,6 +66,8 @@ export class Lab {
     a.ids.forEach((id, i) => { const [x, y] = HOLES[id], on = set.has(id); dummy.position.set((x - CX) * MM, TOP + 0.003, -y * MM); dummy.scale.setScalar(on ? 1 : 1e-4); dummy.updateMatrix(); a.holes.setMatrixAt(i, dummy.matrix); a.rings.setColorAt(i, col.set(on ? 0xffffff : 0x1a1009)); });
     dummy.scale.setScalar(1); a.holes.instanceMatrix.needsUpdate = a.rings.instanceColor.needsUpdate = true;
   }
+  // the crown lands over the middle of board i, or on top of its stack
+  crownOn(i, on, dt, time, tall, cam, still) { const g = this.at[i].g.position; if (on) this.place.set(g.x, tall ? BASE + this.at[i].stack.count * THICK + 0.05 : TOP, g.z + BOARD_CZ); return this.crown.tick(on, dt, time, this.place, tall, cam, still); }
   // p is a point of the timing model
   pose(a, p, on, spin = 0) { a.nose.visible = on; a.nose.position.set((p.x - CX) * MM, p.tip * MM + (a.lift ?? 0), -p.y * MM); a.nose.rotation.y = spin; }
   stacks(on, counts) { this.goal.visible = on; this.at.forEach((a, i) => { a.stack.visible = on; a.board.visible = !on; if (on) a.stack.count = Math.round(counts[i]); }); }

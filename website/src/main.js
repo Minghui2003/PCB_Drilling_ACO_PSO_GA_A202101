@@ -12,6 +12,8 @@ let msgT; const say = (t) => { const m = $('#msg'); m.textContent = t; m.classLi
 
 /* ---- numbers in the copy ---- */
 const LEN = ROUTES.map((r) => routeLength(r.tour)), CYC = ROUTES.map((r) => cycleTime(r.tour, brief)), MIN = ROUTES.map((r) => batchTime(r.tour, brief));
+const WIN = CYC.indexOf(Math.min(...CYC)), PLACE = CYC.map((c) => ['1st', '2nd', '3rd', '4th'][CYC.filter((x) => x < c).length]); // the shortest drilling time takes the crown
+const CROWN = '<svg class="crown" viewBox="0 0 32 26" aria-hidden="true"><use href="#crown"/></svg>', FASTEST = `<span class="win">${CROWN}Fastest to drill</span>`;
 const late = (m, limit = brief.deadline) => `${f2(Math.abs(limit - m))} minutes ${m > limit ? 'late' : 'early'}`;
 {
   const vals = { acoLen: f2(LEN[1]), acoMin: f2(MIN[1]), acoEarly: f2(brief.deadline - MIN[1]), cut: `${f2((1 - LEN[1] / LEN[0]) * 100)}%`, cyc: `${f2((1 - CYC[1] / CYC[0]) * 100)}%` };
@@ -22,31 +24,33 @@ const late = (m, limit = brief.deadline) => `${f2(Math.abs(limit - m))} minutes 
 }
 
 /* ---- state ---- */
-const cyc = ROUTES.map((r) => new Cycle(r.tour)), LAP = Math.max(...cyc.map((c) => c.total)) + 2.4, ALL = new Set(Object.keys(HOLES).map(Number)), NONE = new Set();
-const run = { t: 0, play: true, rate: 1 }; let job = { ...brief }, section = null, stage = null, orbitTo = null, wake = 3, focus = -1, phase = '', piles = [0, 0, 0, 0];
+const cyc = ROUTES.map((r) => new Cycle(r.tour)), LAP = Math.max(...cyc.map((c) => c.total)) + 4.6, ALL = new Set(Object.keys(HOLES).map(Number)), NONE = new Set();
+const run = { t: 0, play: true, rate: 1 }; let job = { ...brief }, scene = 0, own = {}, section = null, stage = null, orbitTo = null, wake = 3, focus = -1, phase = '', piles = [0, 0, 0, 0];
 const seg = (box, items, get, set) => {
   box.replaceChildren(...items.map(([v, l]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l; b.onclick = () => { set(v); paint(); }; b.dataset.v = v; return b; }));
   const paint = () => $$('button', box).forEach((b) => b.setAttribute('aria-pressed', String(get()) === b.dataset.v)); paint(); return paint;
 };
 const fill = (i) => i.style.setProperty('--f', `${((i.value - i.min) / (i.max - i.min)) * 100}%`);
 addEventListener('input', (e) => e.target.type === 'range' && fill(e.target), true);
-function play(v) { run.play = v; for (const b of [$('#play'), $('#playRace')]) b.textContent = v ? 'Pause' : 'Play'; wake = 3; }
+const END = 1e3; // scene time of a scene that has already finished, used when nothing plays by itself
+function play(v) { if (v && scene >= END) { scene = 0; run.t = 0; } run.play = v; for (const b of [$('#play'), $('#playRace')]) b.textContent = v ? 'Pause' : 'Play'; wake = 3; }
 $('#play').onclick = $('#playRace').onclick = () => play(!run.play);
 
 /* ---- one chapter for each method: first the search, then one board at true speed ---- */
-const SPLIT = 0.56, steps = { ACO: data.search.ACO.steps, PSO: data.search.PSO.steps, GA: data.search.GA.steps };
+const SPLIT = 0.5, FIND = (ch) => (ch.r === NN ? 11 : 9), steps = { ACO: data.search.ACO.steps, PSO: data.search.PSO.steps, GA: data.search.GA.steps };
 const best = (m, e) => { let r = steps[m][0]; for (const s of steps[m]) if (s[0] <= e) r = s; return r; };
 const chapters = ROUTES.map((r, i) => {
   const el = $('#' + r.id.toLowerCase()); el.style.setProperty('--c', COL[r.id]); const parts = [['Travel', LEN[i] / brief.speed], ['Drilling', N * brief.drill], ['Board change', brief.handling]];
   $('.split', el).innerHTML = parts.map(([n, t]) => `<div style="--w:${t}"><dt>${n}</dt><dd>${f2(t)} s</dd><i></i></div>`).join('');
-  $('.sum', el).innerHTML = `One board takes ${f2(CYC[i])} seconds. The whole job takes <b class="${MIN[i] > brief.deadline ? 'late' : 'good'}">${f2(MIN[i])} minutes</b>, ${late(MIN[i])}.`;
-  return { r, i, el, find: $('.find', el), drill: $('.drill', el), mm: $('.mm', el), clock: $('.clock', el), a: $('.find .live', el), b: $('.drill .live', el), line: $('.line', el), bars: $$('.split i', el), c: cyc[i] };
+  $('.sum', el).innerHTML = `${i === WIN ? FASTEST : ''}One board takes ${f2(CYC[i])} seconds. The whole job takes <b class="${MIN[i] > brief.deadline ? 'late' : 'good'}">${f2(MIN[i])} minutes</b>, ${late(MIN[i])}.`;
+  const line = $('.line', el); line.oninput = () => { play(false); scene = 0.6 + (line.value / 1000) * FIND({ r }); wake = 3; };
+  return { r, i, el, k: 0, line, find: $('.find', el), drill: $('.drill', el), mm: $('.mm', el), clock: $('.clock', el), a: $('.find .live', el), b: $('.drill .live', el), bars: $$('.split i', el), c: cyc[i] };
 });
 const near = (k) => { const p = [0, ...NN.tour, 0]; return [p[k], p[k + 1], gap(p[k], p[k + 1])]; };
 const DIST = [0]; for (let k = 0; k < 21; k++) DIST.push(DIST[k] + near(k)[2]);
 // what the board shows while the search is running, k from 0 to 1
 function paintFind(ch, k) {
-  ch.line.style.setProperty('--k', k.toFixed(4));
+  ch.k = k; if (document.activeElement !== ch.line || run.play) { ch.line.value = k * 1000; fill(ch.line); }
   if (ch.r === NN) {
     const q = k * 21, n = Math.min(20, Math.floor(q)), u = clamp((q - n) / 0.72), [a, b, d] = near(n), nm = (h) => (h ? `hole ${h}` : 'home'); ch.now = { n: k >= 1 ? 21 : n, u, d, a };
     text(ch.mm, f2(lerp(DIST[n], DIST[n + 1], clamp((q - n - 0.72) / 0.28)))); text(ch.a, n === 20 ? `Only home is left, ${f2(d)} mm away. The long trips pile up at the end.` : `From ${nm(a)}, the closest hole left is ${b}, ${f2(d)} mm away.`); return;
@@ -62,7 +66,7 @@ function paintDrill(ch, t) {
 const NAMES = { NN: 'Nearest neighbour', ACO: 'Ant colony', PSO: 'Particle swarm', GA: 'Genetic algorithm' };
 const lanes = (box, pick) => ROUTES.map((r, i) => {
   const b = document.createElement(pick ? 'button' : 'div'); if (pick) b.type = 'button'; b.className = 'lane'; b.style.cssText = `--c:${COL[r.id]};--i:${i}`;
-  b.innerHTML = `<strong><span>${pick ? NAMES[r.id] : r.id}</span><small>${!pick ? NAMES[r.id] : r.seed ? `${r.id} seed ${r.seed}` : 'baseline'}</small></strong><span class="big"></span><span class="sub"></span>${pick ? '<i></i>' : ''}<span class="end"></span>`; box.append(b);
+  b.innerHTML = `<strong><span>${i === WIN ? CROWN : ''}${pick ? NAMES[r.id] : r.id}</span><small>${!pick ? NAMES[r.id] : r.seed ? `${r.id} seed ${r.seed}` : 'baseline'}</small></strong><span class="big"></span><span class="sub"></span>${pick ? '<i></i>' : ''}<span class="end"></span>${pick && i === WIN ? FASTEST : ''}`; b.classList.toggle('first', i === WIN); box.append(b);
   if (pick) b.onclick = () => { focus = focus === i ? -1 : i; paintFocus(); readScroll(); }; return { b, r, i, big: $('.big', b), sub: $('.sub', b), end: $('.end', b), bar: $('i', b) };
 });
 const L1 = lanes($('#cols'), true), L2 = lanes($('#piles'), false);
@@ -74,14 +78,15 @@ const scrub = $('#scrub'); scrub.oninput = () => { play(false); run.t = (scrub.v
 function paintRace() {
   for (const l of L1) {
     const c = cyc[l.i], t = Math.min(run.t, c.total), p = c.at(t), done = t >= c.total; l.p = p; text(l.big, `${f2(t)} s`);
-    text(l.sub, p.kind === 'handling' ? `${f2(p.dist)} mm, ${done ? 'finished' : isSmall() ? 'next board' : 'changing board'}` : `${f2(p.dist)} mm, hole ${p.holes} of ${N}`); l.bar.style.setProperty('--k', (t / CYC[0]).toFixed(4));
+    text(l.sub, p.kind === 'handling' ? `${f2(p.dist)} mm, ${done ? `${isSmall() ? '' : 'finished '}${PLACE[l.i]}` : isSmall() ? 'next board' : 'changing board'}` : `${f2(p.dist)} mm, hole ${p.holes} of ${N}`); l.bar.style.setProperty('--k', (t / CYC[0]).toFixed(4));
     text(l.end, l.i ? `${f2(CYC[0] - CYC[l.i])} s faster per board` : 'the time to beat'); l.b.classList.toggle('done', done);
   }
+  $('#cols').classList.toggle('won', run.t >= CYC[WIN]);
   if (document.activeElement !== scrub || run.play) { scrub.value = (run.t / LAP) * 1000; fill(scrub); }
 }
 
 /* ---- where the seconds go ---- */
-$('#rows').innerHTML = ROUTES.map((r, i) => `<div class="bar" style="--c:${COL[r.id]}"><strong>${NAMES[r.id]}</strong><span class="track"><span class="p1" style="--w:${brief.handling}"><i></i><em>Board change 5.00 s</em></span><span class="p2" style="--w:${N * brief.drill}"><i></i><em>Drilling 4.00 s</em></span><span class="p3" style="--w:${LEN[i] / brief.speed}"><i></i><em>Travel ${f2(LEN[i] / brief.speed)} s</em></span></span><b>${f2(CYC[i])} s</b></div>`).join('');
+$('#rows').innerHTML = ROUTES.map((r, i) => `<div class="bar${i === WIN ? ' first' : ''}" style="--c:${COL[r.id]}"><strong>${NAMES[r.id]}${i === WIN ? CROWN : ''}</strong><span class="track"><span class="p1" style="--w:${brief.handling}"><i></i><em>Board change 5.00 s</em></span><span class="p2" style="--w:${N * brief.drill}"><i></i><em>Drilling 4.00 s</em></span><span class="p3" style="--w:${LEN[i] / brief.speed}"><i></i><em>Travel ${f2(LEN[i] / brief.speed)} s</em></span></span><b>${f2(CYC[i])} s</b></div>`).join('');
 
 /* ---- 480 boards ---- */
 function paintBatch(t) {
@@ -98,29 +103,30 @@ function paintBatch(t) {
   const S = data.summary, rows = ROUTES.map((r, i) => { const s = S[r.id]; return [r, LEN[i], CYC[i], MIN[i], brief.deadline - MIN[i], s?.['Mean (mm)'], s?.['Sample SD (mm)'], s?.['On time (out of 10)'], s?.['Mean run time (s)']]; });
   const heads = ['Best travel', 'One board', '480 boards', 'Against 120 min', 'Mean travel', 'Sample SD', 'Runs on time', 'Run time'], top = heads.map((_, k) => { const v = rows.map((q) => q[k + 1]).filter((x) => x != null); return [3, 6].includes(k) ? Math.max(...v) : Math.min(...v); });
   const show = [(v) => `${f2(v)} mm`, (v) => `${f2(v)} s`, (v) => `${f2(v)} min`, (v) => `${f2(Math.abs(v))} ${v < 0 ? 'late' : 'early'}`, (v) => `${f2(v)} mm`, (v) => `${f2(v)} mm`, (v) => `${v} of 10`, (v) => `${v.toFixed(3)} s`];
-  $('#sum').innerHTML = `<thead><tr><th scope="col">Method</th>${heads.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((q) => `<tr style="--c:${COL[q[0].id]}"><th scope="row">${NAMES[q[0].id]}<small>${q[0].seed ? `${q[0].id} seed ${q[0].seed}` : 'baseline'}</small></th>${heads.map((_, k) => { const v = q[k + 1]; return `<td class="${v == null ? 'none' : v === top[k] ? 'best' : k === 3 && v < 0 ? 'late' : ''}">${v == null ? 'one route' : show[k](v)}</td>`; }).join('')}</tr>`).join('')}</tbody>`;
+  $('#sum').innerHTML = `<thead><tr><th scope="col">Method</th>${heads.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((q, i) => `<tr class="${i === WIN ? 'first' : ''}" style="--c:${COL[q[0].id]}"><th scope="row">${NAMES[q[0].id]}${i === WIN ? CROWN : ''}<small>${q[0].seed ? `${q[0].id} seed ${q[0].seed}` : 'baseline'}</small></th>${heads.map((_, k) => { const v = q[k + 1]; return `<td class="${v == null ? 'none' : v === top[k] ? 'best' : k === 3 && v < 0 ? 'late' : ''}">${v == null ? 'one route' : show[k](v)}</td>`; }).join('')}</tr>`).join('')}</tbody>`;
 }
-const drawConv = convergence($('#conv')), evals = $('#evals');
+const drawConv = convergence($('#conv')), evals = $('#evals'); evals.addEventListener('input', () => (own.evals = true));
 function paintConv() { const e = +evals.value, v = drawConv(e); text($('#evalOut'), `${e}`); text($('#convNow'), `ACO ${f2(v.ACO)} mm, GA ${f2(v.GA)} mm, PSO ${f2(v.PSO)} mm.`); fill(evals); }
 evals.oninput = paintConv; paintConv();
 const mini = routeMap($('#mini'));
-dots($('#dots'), (r) => { const b = batchTime(r.tour, brief); mini(r.tour, COL[r.method]); text($('#dotNow'), `${r.method} seed ${r.seed}: ${f2(r.len)} mm, ${f2(b)} minutes, ${late(b)}.`); }).go();
+const RUNS = dots($('#dots'), (r) => { const b = batchTime(r.tour, brief); mini(r.tour, COL[r.method]); text($('#dotNow'), `${r.method} seed ${r.seed}: ${f2(r.len)} mm, ${f2(b)} minutes, ${late(b)}.`); }); RUNS[0].go();
+for (const e of ['pointerdown', 'keydown']) $('#dots').addEventListener(e, () => (own.dots = true));
 
 /* ---- what if ---- */
 const KNOBS = [['handling', 'Board change', 2, 10, 0.1, (v) => `${v.toFixed(1)} s`], ['drill', 'Drilling per hole', 0.05, 0.5, 0.01, (v) => `${f2(v)} s`], ['speed', 'Travel speed', 50, 500, 5, (v) => `${v} mm/s`], ['boards', 'Boards', 60, 720, 10, (v) => `${v}`], ['acc', 'Acceleration', 0, 20000, 500, (v) => (v ? `${(v / 1000).toFixed(1)} m/s²` : 'ignored')]];
 // the ACO route stays the fastest while every move is long enough to reach full speed
 const minGap = Math.min(...Object.keys(HOLES).flatMap((a) => [0, ...Object.keys(HOLES)].filter((b) => a !== b).map((b) => gap(+a, +b))));
-const drawBars = bars($('#bars'), ROUTES), PRESET = { brief: {}, six: { handling: 6 }, real: { acc: 5000 } }; let jobPiles = [0, 0, 0, 0];
+const drawBars = bars($('#bars'), ROUTES), PRESET = { brief: {}, six: { handling: 6 }, real: { acc: 5000 } }; let jobPiles = [0, 0, 0, 0], jobWin = 1;
 $('#knobs').innerHTML = KNOBS.map(([k, l, a, b, s]) => `<label>${l}<output id="o-${k}"></output><input type="range" data-k="${k}" min="${a}" max="${b}" step="${s}"></label>`).join('');
 function paintJob() {
   $$('[data-preset]').forEach((b) => b.setAttribute('aria-pressed', JSON.stringify({ ...brief, ...PRESET[b.dataset.preset] }) === JSON.stringify(job)));
   for (const [k, , , , , fmt] of KNOBS) { $(`#o-${k}`).textContent = fmt(job[k]); const i = $(`[data-k=${k}]`); i.value = job[k]; fill(i); }
-  const t = drawBars(job), a = t[1], per = (job.deadline * 60) / job.boards, exact = !job.acc || job.speed ** 2 / job.acc <= minGap, room = per - cycleTime(ACO.tour, { ...job, handling: 0 }), ok = t.filter((v) => v <= job.deadline).length;
+  const t = drawBars(job), a = t[1]; jobWin = Math.min(...t) <= job.deadline ? t.indexOf(Math.min(...t)) : -1; const per = (job.deadline * 60) / job.boards, exact = !job.acc || job.speed ** 2 / job.acc <= minGap, room = per - cycleTime(ACO.tour, { ...job, handling: 0 }), ok = t.filter((v) => v <= job.deadline).length;
   jobPiles = t.map((v) => 480 * Math.min(1, job.deadline / v));
   $('#shiftText').textContent = `${['No route finishes', 'One route finishes', 'Two routes finish', 'Three routes finish', 'All four routes finish'][ok]} in time. The ACO route takes ${f2(a)} minutes, ${late(a, job.deadline)}. ` + (room <= 0 ? 'That leaves no time for board changes.' : !exact ? `On this route, a board change can take up to ${f2(Math.floor(room * 100) / 100)} s.` : `With these settings, a board change can take up to ${f2(Math.floor(room * 100) / 100)} s. Beyond that, no drilling order can meet the limit.`); wake = 40;
 }
-$('#knobs').oninput = (e) => { job[e.target.dataset.k] = +e.target.value; paintJob(); };
-$$('[data-preset]').forEach((b) => (b.onclick = () => { job = { ...brief, ...PRESET[b.dataset.preset] }; paintJob(); }));
+$('#knobs').oninput = (e) => { own.job = true; job[e.target.dataset.k] = +e.target.value; paintJob(); };
+$$('[data-preset]').forEach((b) => (b.onclick = () => { own.job = true; job = { ...brief, ...PRESET[b.dataset.preset] }; paintJob(); }));
 paintJob();
 
 /* ---- drill file ---- */
@@ -164,14 +170,11 @@ function readScroll() {
   if (me.s !== section) { section = me.s; enter(); }
   const id = section.id, y = scrollY;
   { const q = clamp(y / (vh * 0.9)); show($('.hero .pin'), 1 - ss(0.25, 0.95, q), q); }
-  if (id === 'brief') { const q = clamp((y - box.get(section).top + vh * 0.35) / (vh * 1.5)), l = $$('.say span'), n = l.length; l.forEach((s, i) => s.style.setProperty('--a', ss(i / n, (i + 5) / n, q * 1.08).toFixed(3))); }
   const ch = chapters.find((c) => c.el === section); let ph = id;
   if (ch) {
-    const q = prog(ch.el), hot = f >= stops.find((s) => s.s === section && s.name === 'drill').a; ph = id + (hot ? '2' : '1'); const o1 = 1 - ss(SPLIT - 0.055, SPLIT - 0.01, q), o2 = ss(SPLIT + 0.02, SPLIT + 0.07, q); show(ch.find, o1, 1 - o1 ? -(1 - o1) : 0); show(ch.drill, o2, 1 - o2); paintFind(ch, clamp((q - 0.03) / (SPLIT - 0.12)));
+    const q = prog(ch.el), hot = f >= stops.find((s) => s.s === section && s.name === 'drill').a; ph = id + (hot ? '2' : '1'); const o1 = 1 - ss(SPLIT - 0.09, SPLIT - 0.02, q), o2 = ss(SPLIT + 0.03, SPLIT + 0.1, q); show(ch.find, o1, 1 - o1 ? -(1 - o1) : 0); show(ch.drill, o2, 1 - o2);
   }
-  if (ph !== phase) { phase = ph; if (ch || id === 'race') run.t = 0; }
-  if (id === 'time') { const q = prog(section); $$('#rows .bar').forEach((b, n) => { [0.04, 0.16, 0.3 + n * 0.09].forEach((a, m) => $(`.p${m + 1}`, b).style.setProperty('--k', ss(a, a + 0.15, q).toFixed(4))); b.style.setProperty('--t', ss(0.42 + n * 0.09, 0.5 + n * 0.09, q).toFixed(3)); }); $('.verdict').style.setProperty('--o', ss(0.78, 0.88, q).toFixed(3)); }
-  if (id === 'batch') { const q = prog(section); paintBatch(q < 0.62 ? (q <= 0.04 ? 0 : ((q - 0.04) / 0.58) * brief.deadline) : lerp(brief.deadline, MIN[0], clamp((q - 0.72) / 0.18))); }
+  if (ph !== phase) { phase = ph; own = {}; scene = run.play ? 0 : END; if (ch || id === 'race') run.t = run.play ? 0 : ch ? ch.c.tDone : LAP; }
   wake = Math.max(wake, 3);
 }
 function enter() {
@@ -180,6 +183,45 @@ function enter() {
 }
 addEventListener('scroll', readScroll, { passive: true });
 new ResizeObserver(() => { measure(); readScroll(); }).observe($('main')); addEventListener('resize', () => { measure(); readScroll(); });
+
+/* ---- every scene plays by itself from the moment it is on screen ---- */
+const WORDS = $$('.say span'), ROWS = $$('#rows .bar'), PRESETS = ['brief', 'six', 'real'], BATCH = 19;
+function playScene(dt) {
+  if (run.play) scene += dt; const id = section?.id, t = scene, ch = chapters.find((c) => c.el === section);
+  if (id === 'brief') { const n = WORDS.length, q = Math.max(clamp(t / 7), prog(section)); WORDS.forEach((w, i) => w.style.setProperty('--a', ss(i / n, (i + 5) / n, q * 1.12).toFixed(3))); }
+  if (ch) paintFind(ch, clamp((t - 0.6) / FIND(ch)));
+  if (id === 'time') { const q = clamp(t / 6); ROWS.forEach((b, n) => { [0.04, 0.16, 0.3 + n * 0.09].forEach((a, m) => $(`.p${m + 1}`, b).style.setProperty('--k', ss(a, a + 0.15, q).toFixed(4))); b.style.setProperty('--t', ss(0.42 + n * 0.09, 0.5 + n * 0.09, q).toFixed(3)); }); $('.verdict').style.setProperty('--o', ss(0.78, 0.88, q).toFixed(3)); $('#rows').classList.toggle('won', q > 0.86); }
+  if (id === 'batch') { if (run.play && t >= BATCH) scene = 0; paintBatch(t < 11.5 ? clamp((t - 0.8) / 8) * brief.deadline : lerp(brief.deadline, MIN[0], clamp((t - 11.5) / 1.8))); }
+  if (id === 'results' && run.play) {
+    if (!own.evals) { const u = (t % 13) / 8, e = Math.round(1 + 2999 * clamp(u) ** 2); if (+evals.value !== e) { evals.value = e; paintConv(); } }
+    if (!own.dots) { const n = Math.floor(t / 1.3) % RUNS.length; if (n !== own.run) { own.run = n; RUNS[n].go(); } }
+  }
+  if (id === 'shift' && run.play && !own.job) { const n = Math.floor(t / 5) % 3; if (n !== own.preset) { own.preset = n; job = { ...brief, ...PRESET[PRESETS[n]] }; paintJob(); } }
+  // changing text is only read out once somebody has taken over
+  if (id === 'results') $('#dotNow').setAttribute('aria-live', own.dots ? 'polite' : 'off'); if (id === 'shift') $('#shiftText').setAttribute('aria-live', own.job ? 'polite' : 'off');
+}
+
+/* ---- moving on by itself: from a search to its drilling, and through the whole page with Play all ---- */
+const TOUR = [['top', 0, 6], ['brief', 0.5, 9], ...chapters.flatMap((c) => [[c.el.id, 0.22, FIND(c) + 2.6, '1'], [c.el.id, 0.8, c.c.total + 0.3, '2']]), ['race', 0.5, LAP], ['time', 0.5, 9], ['batch', 0.5, BATCH - 0.5], ['results', 0, 9], ['results', 1, 12], ['shift', 0.22, 15], ['file', 0, 6], ['file', 1, 1]];
+let glide = null, hand = -1e9, tour = -1, stay = 0;
+const spot = ([id, q]) => { const b = box.get(id === 'top' ? secs[0] : $('#' + id)); return Math.round(b.top + q * Math.max(0, b.h - vh)); };
+const go = (y, s) => { glide = { from: scrollY, y, s, u: 0, at: scrollY }; };
+function setTour(n) { tour = n; stay = 0; const b = $('#tour'); b.textContent = n < 0 ? 'Play all' : 'Stop'; b.setAttribute('aria-pressed', n >= 0); root.classList.toggle('touring', n >= 0); if (n < 0) glide = null; }
+function byHand() { hand = performance.now(); glide = null; if (tour >= 0) setTour(-1); }
+$('#tour').onclick = () => { if (tour >= 0) { setTour(-1); return; } if (focus >= 0) { focus = -1; paintFocus(); } let n = TOUR.findIndex(([id, , , p]) => id + (p ?? '') === phase); if (n < 0 || section.id === 'file') n = 0; play(true); setTour(n); scene = 0; run.t = 0; go(spot(TOUR[n]), 1.4); };
+addEventListener('wheel', byHand, { passive: true }); addEventListener('touchmove', (e) => e.target.type === 'range' || byHand(), { passive: true });
+addEventListener('keydown', (e) => { if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' ', 'Tab'].includes(e.key) && !(e.target.type === 'range' || (e.key === ' ' && e.target.closest('button')))) byHand(); });
+document.addEventListener('click', (e) => e.target.closest('a') && byHand());
+function moveOn(dt, now) {
+  if (glide) {
+    if (Math.abs(scrollY - glide.at) > 6) { byHand(); return; } // somebody dragged the scroll bar
+    glide.u = Math.min(1, glide.u + dt / glide.s); const u = glide.u, e = u < 0.5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2; scrollTo({ top: lerp(glide.from, glide.y, e), behavior: 'instant' }); glide.at = scrollY; if (u >= 1) glide = null; return;
+  }
+  if (!run.play || (intro < 1 && stage)) return;
+  if (tour >= 0) { stay += section?.id === 'race' ? dt * run.rate : dt; if (stay < TOUR[tour][2]) return; if (tour + 1 >= TOUR.length) { setTour(-1); return; } const from = scrollY; tour++; stay = 0; go(spot(TOUR[tour]), 1.8 + Math.min(1, Math.abs(spot(TOUR[tour]) - from) / vh / 3)); return; }
+  const ch = chapters.find((c) => c.el === section); if (!ch || !phase.endsWith('1') || scene < FIND(ch) + 2.6 || now - hand < 1500 || Math.abs(prog(ch.el) - SPLIT / 2) > SPLIT / 2 - 0.001) return;
+  go(spot([ch.el.id, 0.8]), 1.8);
+}
 
 /* ---- lamp under the pointer, tilting plates, parallax ---- */
 const look = [0, 0]; let litNow = [];
@@ -193,7 +235,7 @@ addEventListener('pointermove', (e) => {
 /* ---- drag to look around ---- */
 {
   let d = null;
-  addEventListener('pointerdown', (e) => { if (!stage || e.button || e.pointerType === 'touch' || e.target.closest('main *,.top,#dock')) return; d = [e.clientX, e.clientY, ...stage.orbit]; root.classList.add('drag'); });
+  addEventListener('pointerdown', (e) => { if (!stage || e.button || e.pointerType === 'touch' || e.target.closest('main *,.top')) return; d = [e.clientX, e.clientY, ...stage.orbit]; root.classList.add('drag'); });
   addEventListener('pointermove', (e) => { if (!d) return; stage.orbit = [d[2] - (e.clientX - d[0]) * 0.005, clamp(d[3] - (e.clientY - d[1]) * 0.004, -0.7, 0.4)]; wake = 3; });
   for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { d = null; root.classList.remove('drag'); });
 }
@@ -211,7 +253,7 @@ function drawStage(dt) {
     const L = a.line, mine = ch?.i === i; L.set(a.route.tour); L.u.uAll.value = 0; L.u.uTint.value = ch || !i ? 0 : 0.4; L.u.uW.value = ch ? 0.68 : 1; L.u.uK.value = 1; if (a.edges) a.edges.mesh.visible = false; if (a.reach) a.reach.mesh.visible = false; let holes = NONE, on = false, p = null; a.board.position.set(0, 0, 0);
     if (ch && !mine) { L.u.uAll.value = i < ch.i ? 1 : 0; L.u.uK.value = i < ch.i ? 1 : 0; holes = i < ch.i ? ALL : NONE; }
     else if (mine && !hot) {
-      const w = ch.now; if (a.reach) { const n = Math.min(w.n, 21); L.u.uAhead.value = 0; L.u.uDone.value = DIST[n]; holes = new Set(NN.tour.slice(0, n)); if (w.n < 21 && w.a != null) { a.reach.mesh.visible = true; a.reach.set(w.a, w.u * w.d, 1); if (w.u >= 1) L.u.uDone.value = DIST[n] + w.d * clamp((ch.k21 - n - 0.72) / 0.28); } }
+      const w = ch.now; if (a.reach) { const n = Math.min(w.n, 21); L.u.uAhead.value = 0; L.u.uDone.value = DIST[n]; holes = new Set(NN.tour.slice(0, n)); if (w.n < 21 && w.a != null) { a.reach.mesh.visible = true; a.reach.set(w.a, w.u * w.d, 1); if (w.u >= 1) L.u.uDone.value = DIST[n] + w.d * clamp((ch.k * 21 - n - 0.72) / 0.28); } }
       else { L.set(w.tour); L.u.uAll.value = 1; a.edges.mesh.visible = true; a.edges.at(w.e); a.edges.u.uK.value = 1; }
     } else if (mine) { p = ch.p; L.u.uAhead.value = 0.6; const h = p.kind === 'handling' ? p.u : 0, fresh = lab.change(a, h); L.u.uDone.value = fresh ? 0 : p.dist; holes = new Set(fresh ? [] : a.route.tour.slice(0, p.holes)); on = true; }
     else if (id === 'race' || id === 'time') { p = L1[i].p; L.u.uAhead.value = 0.45; L.u.uDone.value = p.dist; holes = new Set(a.route.tour.slice(0, p.holes)); on = true; }
@@ -219,6 +261,8 @@ function drawStage(dt) {
     if (mine && hot) s.follow = [a.nose.position.x, a.nose.position.z + 0.875];
   });
   if (!ch) s.follow = [0, 0];
+  // the winner gets its crown when it finishes
+  const first = id === 'shift' ? jobWin : WIN, crowned = id === 'race' ? run.t >= CYC[WIN] : id === 'batch' ? piles[WIN] >= brief.boards : id === 'shift' && first >= 0; if (lab.crownOn(Math.max(0, first), crowned && !s.fade, dt, calm.matches ? 0 : s.time, id !== 'race', s.cam, calm.matches)) wake = 3;
 }
 // the labels stand under their boards
 function pinLabels() {
@@ -232,7 +276,7 @@ function loop(now) {
   const raw = (now - last) / 1000, dt = Math.min(0.1, raw); last = now; if (document.hidden) return;
   const id = section?.id, ch = chapters.find((c) => c.el === section), racing = id === 'race' || id === 'time', lap = racing ? LAP : ch ? ch.c.total : cyc[1].total;
   if (run.play && id !== 'time') { run.t += dt * (id === 'race' ? run.rate : 1); if (run.t >= lap) run.t %= lap; } if (id === 'time') run.t = LAP;
-  if (racing) paintRace(); if (ch) { ch.p = paintDrill(ch, Math.min(run.t, lap)); ch.k21 = clamp((prog(ch.el) - 0.03) / (SPLIT - 0.12)) * 21; }
+  moveOn(dt, now); playScene(dt); if (racing) paintRace(); if (ch) { ch.p = paintDrill(ch, Math.min(run.t, lap)); }
   if (!stage || lost) return; watch(raw);
   // the hall wakes up: lamp rows switch on from the far end, then the light over the board
   if (intro < 1) { intro = Math.min(1, intro + dt / 2.6); if (intro > 0.42) root.classList.replace('wait', 'lit'); stage.on = ss(0, 0.62, intro); stage.power = ss(0.45, 1, intro) * (intro > 0.5 && intro < 0.56 ? 0.4 : 1); stage.full = true; wake = 3; }
@@ -245,7 +289,7 @@ function loop(now) {
 // if the page still falls behind while it runs, it drops effects one step at a time, never pixels
 let slow = 0, seen = 0; function watch(s) { if (s > 0.25 || intro < 1) { slow = seen = 0; return; } seen++; if (s > 0.027) slow++; if (seen < 150) return; if (slow > 90 && stage.level < 2) stage.pace(stage.level + 1); slow = seen = 0; }
 
-const noGL = () => { root.classList.add('nogl'); $('#stage').style.background = 'linear-gradient(#07080a66,#07080a99),url(poster.jpg) 50% center/cover'; $('#gl').hidden = true; $('#dock').hidden = true; root.classList.replace('wait', 'lit'); };
+const noGL = () => { root.classList.add('nogl'); $('#stage').style.background = 'linear-gradient(#07080a66,#07080a99),url(poster.jpg) 50% center/cover'; $('#gl').hidden = true; root.classList.replace('wait', 'lit'); };
 async function boot() {
   root.classList.add('wait'); measure(); readScroll(); requestAnimationFrame(loop);
   const q = new URLSearchParams(location.search), probe = document.createElement('canvas').getContext('webgl2'); if (!probe) { noGL(); return; } probe.getExtension('WEBGL_lose_context')?.loseContext();
@@ -259,7 +303,7 @@ async function boot() {
     if (scrollY > vh) intro = 1; if (intro >= 1) root.classList.replace('wait', 'lit'); s.render(); $('#gl').classList.add('on');
     new ResizeObserver(fit).observe($('#stage'));
     $('#gl').addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; }); $('#gl').addEventListener('webglcontextrestored', () => location.reload());
-    window.__site = { stage, run, cyc, skip: () => { intro = 1; s.on = s.power = 1; s.full = true; root.classList.replace('wait', 'lit'); }, get phase() { return phase; }, get piles() { return side; } };
+    window.__site = { stage, run, cyc, skip: () => { intro = 1; s.on = s.power = 1; s.full = true; root.classList.replace('wait', 'lit'); }, get phase() { return phase; }, get scene() { return scene; }, set scene(v) { scene = v; }, get tour() { return tour; }, get piles() { return side; } };
   } catch (e) { console.error(e); noGL(); }
 }
 if (calm.matches) play(false);

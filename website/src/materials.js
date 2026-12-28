@@ -110,7 +110,7 @@ export function makeMaterials(gl) {
     carbide: S({ color: 0x8b9193, roughness: 0.28, metalness: 1 }),
     red: S({ color: 0xb03a2a, roughness: 0.4 }), blue: S({ color: 0x2563a8, roughness: 0.4 }), yellow: S({ color: 0xd9a520, roughness: 0.4 }), white: S({ color: 0xd4d9d5, roughness: 0.4 }),
     ...Object.fromEntries([['sigR', 0xff2a12], ['sigA', 0xff9a1f], ['sigG', 0x35ff9a]].map(([k, c]) => [k, S({ color: new THREE.Color(c).multiplyScalar(0.35), emissive: c, emissiveIntensity: 0, roughness: 0.25 })])),
-    ic: S({ color: 0x17181a, roughness: 0.62, metalness: 0, bumpMap: bump, bumpScale: 0.25 }), tin: S({ color: 0xd3d5d4, roughness: 0.32, metalness: 1 }), gold: S({ color: 0xf0c06a, roughness: 0.24, metalness: 1 }), tan: S({ color: 0x9c7a52, roughness: 0.55 }), led: S({ color: 0xfff2d8, emissive: 0xffb469, emissiveIntensity: 1.6, roughness: 0.3 }),
+    ic: S({ color: 0x17181a, roughness: 0.62, metalness: 0, bumpMap: bump, bumpScale: 0.25 }), tin: S({ color: 0xd3d5d4, roughness: 0.32, metalness: 1 }), gold: S({ color: 0xf0c06a, roughness: 0.24, metalness: 1 }), crown: S({ color: 0xffc558, roughness: 0.13, metalness: 1, envMapIntensity: 1.5 }), tan: S({ color: 0x9c7a52, roughness: 0.55 }), led: S({ color: 0xfff2d8, emissive: 0xffb469, emissiveIntensity: 1.6, roughness: 0.3 }),
     floor: S({ color: 0x0d0e10, roughness: 0.24, metalness: 0 }),
   };
   for (const [k, v] of Object.entries(m)) { v.name = k; if (v.map) v.map.anisotropy = gl.capabilities.getMaxAnisotropy(); }

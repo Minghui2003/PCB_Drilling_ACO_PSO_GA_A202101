@@ -1,6 +1,6 @@
 # 3D drilling website
 
-A scroll-through 3D page that compares four ways to order the same twenty holes: nearest neighbour, ant colony, particle swarm and genetic algorithm. Each method gets a chapter with its search and one board drilled at true speed, then all four run side by side, for one board and for the 480-board job.
+A scroll-through 3D page that compares four ways to order the same twenty holes: nearest neighbour, ant colony, particle swarm and genetic algorithm. Each method gets a chapter with its search and one board drilled at true speed, then all four run side by side, for one board and for the 480-board job. Every scene plays by itself, and Play all runs the whole page hands-free until somebody scrolls. The method with the shortest drilling time is worked out from the timing model and gets the gold crown.
 
 - `scripts/export_data.py` reruns `main.py`'s methods and writes `src/data.json` (30 trials, convergence, search steps, and the weight of every leg while each search runs). It stops if any trial differs from `results/trials.csv`.
 - `src/sim.js` is the timing and motion model. The 3D boards, the clocks and the charts all use it.
