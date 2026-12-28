@@ -24,7 +24,7 @@ nav{display:flex;gap:22px;font-size:15px}nav a{border-bottom:2px solid transpare
 #shade{position:absolute;inset:0;background:linear-gradient(90deg,#9dc4b7fa 0,#9dc4b7ec 28%,#9dc4b700 56%);transition:opacity .4s}
 #lead{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .3s}#lead line{stroke:var(--ink);stroke-width:1.5}#lead circle{fill:var(--ink);stroke:#fff;stroke-width:2}
 main{position:relative;z-index:2;pointer-events:none}
-.col{pointer-events:auto;width:min(500px,40vw);display:grid;gap:18px}
+.col{pointer-events:auto;width:min(500px,40vw);display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 section,.step{padding:86px max(4vw,16px) calc(var(--dro) + 40px)}
 section{min-height:125svh;display:flex;align-items:center}
 section.steps{display:block;padding:0}.step{min-height:105svh;display:flex;align-items:center}
@@ -34,7 +34,7 @@ section.steps{display:block;padding:0}.step{min-height:105svh;display:flex;align
 .tall{height:420svh;padding-block:0;display:block}.pin{position:sticky;top:0;height:100svh;display:flex;align-items:center;padding:72px 0 var(--dro)}
 .wide .col{width:min(620px,47vw)}
 .panel{background:var(--pale);padding:28px;border-radius:6px}
-.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.seg{flex-wrap:nowrap;max-width:100%}.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
 button{white-space:nowrap}
 .btn,.seg button,select{font:600 15px/1 'Mona Sans Variable',system-ui,sans-serif;color:var(--ink);background:#eef6f2;border:1px solid var(--line);min-height:42px;padding:0 15px;border-radius:5px;cursor:pointer}
 .btn:hover,.seg button:hover,select:hover{background:#fff}.btn:active{transform:translateY(1px)}
@@ -82,7 +82,7 @@ footer{margin-top:26px;padding-top:18px;border-top:1px solid var(--line);font-si
   .tall{height:300svh}.pin{top:48svh;height:calc(52svh - var(--dro));padding:18px 0 8px;align-items:flex-start;overflow:hidden}.pin .note{display:none}.pin .col{gap:9px}.pin p{font-size:15px}#drillSteps{gap:0;font-size:14.5px}#drillSteps li{padding:3px 0}.mini dd{font-size:18px}
   .f{min-width:0;padding-right:14px}.f.name,.f.ph,.f:nth-child(2),.f:nth-child(3){display:none}.f{padding-right:10px}.f span{font-size:12px}.f b{font-size:14px}.ctl{gap:6px}#dro .btn{font-size:13px;padding:0 9px;min-width:0;white-space:nowrap}
   .map{display:none}#knobs{grid-template-columns:1fr}
-  .btn,.seg button{padding:0 12px}#msg{bottom:auto;top:calc(48svh - 50px)}
+  .btn,.seg button{padding:0 11px}.seg button{font-size:14px}.picks button{gap:10px;padding:9px 10px}#msg{bottom:auto;top:calc(48svh - 50px)}
 }
 @media (max-width:1000px) and (orientation:landscape){#stage{height:52svh}main{padding-top:52svh}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
