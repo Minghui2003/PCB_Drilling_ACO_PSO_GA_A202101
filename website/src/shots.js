@@ -2,7 +2,7 @@
 // p position, t target, f vertical field of view, spin follows the spindle, ride follows the table,
 // x and y move the picture inside the frame, need is the width to height ratio the subject asks for
 export const SHOTS = {
-  hero: { p: [13, 6.6, 33], t: [0, -0.9, -0.6], f: 26, x: 0.13, y: 0.115, need: 0.95 },
+  hero: { p: [13, 6.6, 33], t: [0, -0.9, -0.6], f: 30, x: 0.13, y: 0.08, need: 0.95 },
   base: { p: [7, -0.2, 19], t: [0.2, -0.7, -0.4], f: 25, x: 0.17, need: 1.35 },
   motors: { p: [0, 3.5, 14], t: [0, 3.0, -1.2], f: 27, x: 0, y: -0.06, need: 1.5 },
   table: { p: [0, 14, 5.2], t: [0, 0.6, 0.5], f: 28, x: -0.1, need: 1.3 },

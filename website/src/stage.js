@@ -132,5 +132,8 @@ export class Stage {
     }
     this.composer.render();
   }
+  cost() { // milliseconds for one frame, waiting until the graphics chip has finished it
+    const g = this.gl.getContext(), t = performance.now(); this.render(); this.gl.setRenderTarget(null); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, this.px ??= new Uint8Array(4)); return performance.now() - t;
+  }
   project(p, out = new THREE.Vector3()) { out.copy(p).project(this.cam); return [(out.x * 0.5 + 0.5) * this.w, (-out.y * 0.5 + 0.5) * this.h, out.z]; }
 }

@@ -252,6 +252,16 @@ function probing(raw) {
   else { const i = ORDER.indexOf(stage.tier); if (i > 0) { stage.scale = 1; stage.setTier(ORDER[i - 1]); } }
   return false;
 }
+// times a few finished frames before the picture appears, so slow graphics chips start at a setting they can keep up with
+function calibrate(s) {
+  for (;;) {
+    for (let i = 0; i < 4; i++) s.cost();
+    const c = [s.cost(), s.cost(), s.cost(), s.cost()].sort((a, b) => a - b), ms = (c[1] + c[2]) / 2;
+    if (ms <= 17 || s.w < 200) return;
+    if (ms > 30 && s.tier !== 'low') { s.setTier(ORDER[ORDER.indexOf(s.tier) - 1]); if (s.tier !== 'low') continue; return; }
+    s.size(undefined, undefined, Math.max(0.72, Math.sqrt(Math.max(0, 16 / ms - 0.25) / 0.75))); return;
+  }
+}
 function guess() {
   const gl = document.createElement('canvas').getContext('webgl2'); if (!gl) return null;
   const x = gl.getExtension('WEBGL_debug_renderer_info'), n = x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; gl.getExtension('WEBGL_lose_context')?.loseContext();
@@ -270,9 +280,9 @@ async function boot() {
   try {
     await Promise.race([document.fonts.load('700 20px "Sofia Sans Variable"'), new Promise((r) => setTimeout(r, 2500))]);
     const { Stage } = await import('./stage.js'); const s = new Stage($('#gl'), tier);
-    const fit = () => { const b = $('#stage').getBoundingClientRect(); s.size(Math.max(1, b.width), Math.max(1, b.height)); stopTrace(); stage && readScroll(); };
+    const fit = () => { const b = $('#stage').getBoundingClientRect(); s.size(Math.max(64, b.width), Math.max(64, b.height)); stopTrace(); stage && readScroll(); };
     fit(); stage = s; section = null; readScroll(); s.frame(0, true); blend = 1;
-    drawStage(run.cyc.at(0), 0); s.render(); $('#gl').classList.add('on');
+    drawStage(run.cyc.at(0), 0); s.render(); if (auto && tier !== 'low') calibrate(s); $('#gl').classList.add('on');
     new ResizeObserver(fit).observe($('#stage'));
     $('#gl').addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; }); $('#gl').addEventListener('webglcontextrestored', () => location.reload());
     window.__site = { stage, run, startTrace, get tracer() { return tracer; }, get mode() { return mode; } };
