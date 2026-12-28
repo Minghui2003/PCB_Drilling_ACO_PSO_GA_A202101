@@ -3,116 +3,154 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>The shortest way around twenty holes</title>
-<meta name="description" content="A 3D PCB drilling machine runs routes found by ant colony, particle swarm and genetic algorithms, in real time and with real data.">
-<meta name="theme-color" content="#8fb9ab">
-<meta property="og:title" content="The shortest way around twenty holes"><meta property="og:image" content="https://minghui2003.github.io/PCB_Drilling_ACO_PSO_GA_A202101/poster.jpg">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23b4562b'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23fff'/%3E%3C/svg%3E">
+<title>Four routes through twenty holes</title>
+<meta name="description" content="Nearest neighbour, ant colony, particle swarm and genetic algorithm drill the same circuit board side by side in 3D, with real timing and results.">
+<meta name="theme-color" content="#07080a">
+<meta property="og:title" content="Four routes through twenty holes"><meta property="og:image" content="https://minghui2003.github.io/PCB_Drilling_ACO_PSO_GA_A202101/poster.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307080a'/%3E%3Ccircle cx='16' cy='16' r='7.5' fill='none' stroke='%23d9966c' stroke-width='4'/%3E%3C/svg%3E">
 </head>
 <body>
-<a class="skip" href="#machine">Skip to content</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4cf"/><stop offset=".38" stop-color="#f3c65f"/><stop offset=".62" stop-color="#b9781f"/><stop offset="1" stop-color="#ffe19a"/></linearGradient></defs>
+<symbol id="crown" viewBox="0 0 32 26"><path fill="url(#gold)" d="M4.2 19.2 1.9 7.6l6.7 4.6L16 2.6l7.4 9.6 6.7-4.6-2.3 11.6zM4.6 21h22.8v2.6a1 1 0 0 1-1 1H5.6a1 1 0 0 1-1-1z"/><g fill="url(#gold)"><circle cx="1.9" cy="6.3" r="1.7"/><circle cx="16" cy="2" r="2"/><circle cx="30.1" cy="6.3" r="1.7"/></g><path fill="#7a3a1c" d="m16 13.2 2.1 2.4-2.1 2.4-2.1-2.4z"/></symbol></svg>
+<a class="skip" href="#brief">Skip to content</a>
 <header class="top">
-  <a class="who" href="#top">Wong Ming Hui</a>
-  <nav aria-label="Sections"><a href="#machine">Machine</a><a href="#hole">One hole</a><a href="#routes">Routes</a><a href="#search">Search</a><a href="#trials">Trials</a><a href="#shift">Job time</a><a href="#file">Drill file</a></nav>
+  <a class="who" href="#top">Wong Ming Hui<small class="matric">A202101</small></a>
+  <div id="dock"><button id="play" class="btn">Pause</button><button id="tour" class="btn main">Play all</button></div>
+  <nav aria-label="Sections"><a href="#nn">Nearest neighbour</a><a href="#aco">ACO</a><a href="#pso">PSO</a><a href="#ga">GA</a><a href="#race">Side by side</a><a href="#batch">480 boards</a><a href="#results">Results</a><a href="#shift">What if</a></nav>
 </header>
 
-<div id="stage" aria-hidden="true"><canvas id="gl"></canvas><div id="shade"></div><svg id="lead"><line/><circle r="5"/></svg></div>
+<div id="stage" aria-hidden="true"><canvas id="gl"></canvas><i class="scrim t"></i><i class="scrim l"></i><i class="scrim r"></i><i class="scrim b"></i><i class="scrim m"></i><i class="scrim a"></i></div>
 
 <main id="top">
-<section class="hero" data-shot="hero" data-mode="run">
+<section class="hero pinned" data-scrim="l">
+  <div class="pin"><dl class="credit"><dt>Lecturers</dt><dd>Prof. Madya Ir. Dr. Rizauddin bin Ramli</dd><dd>Dr. Nurhasyimah binti Abd Aziz</dd></dl><h1 class="shine">Four routes through twenty holes</h1><p>Nearest neighbour, ant colony, particle swarm and genetic algorithm plan the same circuit board. The gold line is the shortest order they found.</p></div>
+</section>
+
+<section id="brief" class="pinned" data-scrim="l">
+  <div class="pin"><p class="say">A factory has 480 circuit boards to drill and 120 minutes to finish them. Every board needs the same twenty holes. The machine is already at full speed, and the drill can only cut so fast. What is left to change is the order.</p></div>
+</section>
+
+<section id="nn" class="pinned method" data-scrim="m">
+  <div class="pin">
+    <div class="step find">
+      <h2>Nearest neighbour</h2><p>The simplest rule. From wherever the drill is, go to the closest hole that is left. If two are equally close, take the lower number.</p>
+      <div class="read"><p class="huge"><span class="mm"></span><small>mm</small></p><p class="live" ></p></div>
+      <input type="range" class="line" min="0" max="1000" value="0" aria-label="Progress of the search"><p class="note">One route, no search. This is the baseline that the other three have to beat.</p>
+    </div>
+    <div class="step drill">
+      <h2>Drilling the nearest neighbour route</h2>
+      <div class="read"><p class="huge"><span class="clock"></span><small>s</small></p><p class="live"></p></div>
+      <dl class="split"></dl><p class="sum"></p>
+    </div>
+  </div>
+</section>
+<section id="aco" class="pinned method" data-scrim="m">
+  <div class="pin">
+    <div class="step find">
+      <h2>Ant colony optimisation</h2><p>Twenty ants each build a route, one hole at a time, preferring near holes and strong trails. Short routes leave more pheromone, and 10% of it fades after every round.</p>
+      <div class="read"><p class="huge"><span class="mm"></span><small>mm</small></p><p class="live" ></p></div>
+      <input type="range" class="line" min="0" max="1000" value="0" aria-label="Progress of the search"><p class="note">The copper lines are the pheromone, wider where the trail is stronger. The white line is the shortest route so far.</p>
+    </div>
+    <div class="step drill">
+      <h2>Drilling the ant colony route</h2>
+      <div class="read"><p class="huge"><span class="clock"></span><small>s</small></p><p class="live"></p></div>
+      <dl class="split"></dl><p class="sum"></p>
+    </div>
+  </div>
+</section>
+<section id="pso" class="pinned method" data-scrim="m">
+  <div class="pin">
+    <div class="step find">
+      <h2>Particle swarm optimisation</h2><p>Each of thirty particles holds one number per hole, and sorting the numbers gives the drilling order. Every round, each particle moves towards its own best and the swarm’s best.</p>
+      <div class="read"><p class="huge"><span class="mm"></span><small>mm</small></p><p class="live" ></p></div>
+      <input type="range" class="line" min="0" max="1000" value="0" aria-label="Progress of the search"><p class="note">The blue lines are the routes the swarm is testing now. The white line is the shortest route so far.</p>
+    </div>
+    <div class="step drill">
+      <h2>Drilling the particle swarm route</h2>
+      <div class="read"><p class="huge"><span class="clock"></span><small>s</small></p><p class="live"></p></div>
+      <dl class="split"></dl><p class="sum"></p>
+    </div>
+  </div>
+</section>
+<section id="ga" class="pinned method" data-scrim="m">
+  <div class="pin">
+    <div class="step find">
+      <h2>Genetic algorithm</h2><p>Fifty routes form a population. Order crossover mixes two parents, 20% of the children get two holes swapped, and only the best fifty survive each round.</p>
+      <div class="read"><p class="huge"><span class="mm"></span><small>mm</small></p><p class="live" ></p></div>
+      <input type="range" class="line" min="0" max="1000" value="0" aria-label="Progress of the search"><p class="note">The purple lines are the fifty survivors. The white line is the shortest route so far.</p>
+    </div>
+    <div class="step drill">
+      <h2>Drilling the genetic algorithm route</h2>
+      <div class="read"><p class="huge"><span class="clock"></span><small>s</small></p><p class="live"></p></div>
+      <dl class="split"></dl><p class="sum"></p>
+    </div>
+  </div>
+</section>
+
+<section id="race" class="pinned" data-scrim="t b">
+  <div class="pin">
+    <div class="head"><h2 class="shine">Same board, four orders</h2><p>All four start together and drill at true speed. Pick one to look closer.</p></div>
+    <div class="cols" id="cols"></div>
+    <div class="ctrls">
+      <button class="btn" id="playRace">Pause</button>
+      <button class="btn" id="four" hidden>Show all four</button>
+      <div class="seg" id="speeds" role="group" aria-label="Playback speed"></div>
+      <label class="scrub"><span class="sr">Time in the cycle</span><input type="range" id="scrub" min="0" max="1000" value="0" step="1"></label>
+    </div>
+  </div>
+</section>
+
+<section id="time" class="pinned" data-scrim="a">
+  <div class="pin">
+    <div class="head"><h2 class="shine">Nine seconds never change</h2><p>Changing the board takes 5.00 seconds and drilling takes 4.00, whatever the order. Only the travel is left to win.</p></div>
+    <div class="rows" id="rows"></div>
+    <p class="verdict">The ant colony route cuts travel by <b data-v="cut"></b>, so one whole board gets <b data-v="cyc"></b> faster.</p>
+  </div>
+</section>
+
+<section id="batch" class="pinned" data-scrim="l b">
+  <div class="pin">
+    <div class="head"><h2 class="shine">480 boards, 120 minutes</h2><p class="huge"><span id="bT">0.00</span><small>min</small></p><p id="bNow"></p></div>
+    <div class="cols" id="piles"></div>
+  </div>
+</section>
+
+<section id="results" class="sheet" data-scrim="a">
+  <h2 class="shine">Every result, side by side</h2>
+  <div class="scroll"><table id="sum"></table></div>
+  <p class="note">Best values are marked in copper. Each search method ran ten times, with seeds 1 to 10 and exactly 3000 routes per run. Nearest neighbour gives the same route every time. Run time is the search itself and is not part of the batch time.</p>
+  <div class="pair">
+    <div><h3>How fast each search improves</h3><div class="chart" id="conv"></div><label class="scrub"><span>Mean of ten runs after <output id="evalOut"></output> routes</span><input type="range" id="evals" min="1" max="3000" value="3000"></label><p class="now" id="convNow"></p></div>
+    <div><h3>Thirty runs, <span id="onTimeN"></span> on time</h3><div class="spread"><div class="chart" id="dots"></div><div class="mini" id="mini"></div></div><p class="now" id="dotNow" aria-live="polite"></p></div>
+  </div>
+</section>
+
+<section id="shift" class="panel" data-scrim="l">
   <div class="col">
-    <h1>The shortest way around twenty holes</h1>
-    <p class="lead">One drill, 480 circuit boards and 120 minutes to finish them. The drilling order running here travels <b data-v="acoLen"></b> per board. It is the shortest order possible, and it finishes the job <b data-v="acoEarly"></b> minutes early.</p>
-    <p class="note">The machine moves at its true speed. Scroll to look around it.</p>
-  </div>
-</section>
-
-<section id="machine" class="steps" data-mode="run">
-  <div class="step" data-shot="base" data-at="3.7,-0.6,5.0"><div class="col"><h2>Granite keeps the holes in place</h2><p>The base and the bridge are solid granite. It absorbs vibration and hardly changes size when the room warms up, so a hole lands where the program says.</p></div></div>
-  <div class="step" data-shot="motors" data-at="-2.6,3.4,-1.2"><div class="col"><h2>The bridge carries X</h2><p>A linear motor pulls the spindle left and right along this row of magnets. No screw or belt sits in between, so there is nothing to stretch.</p></div></div>
-  <div class="step" data-shot="table" data-at="-1.9,0.72,-1.3" data-on="table"><div class="col"><h2>The table carries Y</h2><p>The board slides under the bridge while the spindle moves across. Both axes start and stop together, so every move is one straight line at 150 mm/s.</p></div></div>
-  <div class="step" data-shot="spindle" data-at="0.3,1.9,0.1" data-on="carriage"><div class="col"><h2>The spindle carries Z</h2><p>It spins a 0.8 mm bit at 57,000 rpm. The black collar lands first and holds the board flat, and the hose takes the dust away.</p></div></div>
-  <div class="step" data-shot="tools" data-at="-1.0,0.98,1.2" data-on="table"><div class="col"><h2>Spare bits ride on the table</h2><p>Each coloured ring sets how deep a bit sits in the holder. This job uses one bit for all twenty holes, so there are no tool changes to plan.</p><p class="note">The machine is an original model for this project. Its layout follows real granite drilling machines, but it is not a copy of one product.</p></div></div>
-</section>
-
-<section id="hole" class="tall" data-shot="spindle" data-mode="macro">
-  <div class="pin"><div class="col">
-    <h2>One hole takes 0.20 seconds</h2>
-    <p>Keep scrolling to drill it slowly. The board is cut open so you can see inside.</p>
-    <ol id="drillSteps"></ol>
-    <dl class="mini"><div><dt>Time</dt><dd id="mT"></dd></div><div><dt>Bit tip</dt><dd id="mZ"></dd></div><div><dt>Turns in this hole</dt><dd id="mR"></dd></div></dl>
-    <p class="note">The assignment gives 0.20 s in total. The split is an estimate for a 0.8 mm bit, using <a href="https://www.uniontool.co.jp/en/product/drill_router/technical_info/drill_condi/fr4.html">Union Tool’s FR-4 table</a>. The foil on top is left off the machine views so the copper stays visible.</p>
-  </div></div>
-</section>
-
-<section id="routes" data-shot="work" data-mode="run">
-  <div class="col">
-    <h2>Run any of the four routes</h2>
-    <p>Same board, same machine, same speed. Only the order changes.</p>
-    <div class="picks" id="picks" role="group" aria-label="Route"></div>
-    <div class="map" id="map"></div>
-    <label class="scrub">Position in the cycle<input type="range" id="scrub" min="0" max="1000" value="0" step="1"></label>
-    <div class="row"><div class="seg" id="speeds" role="group" aria-label="Playback speed"></div><div class="seg" id="cams" role="group" aria-label="Camera"></div></div>
-    <p id="routeText"></p>
-  </div>
-</section>
-
-<section id="search" class="wide" data-shot="plan" data-mode="inspect">
-  <div class="col panel">
-    <h2>Watch each method look for it</h2>
-    <div class="seg" id="methods" role="group" aria-label="Method"></div>
-    <p id="methodText"></p>
-    <div class="chart" id="conv"></div>
-    <label class="scrub">Routes tested: <output id="evalOut"></output><input type="range" id="evals" min="1" max="3000" value="1"></label>
-    <div class="row"><button class="btn" id="playSearch">Play the search</button><p class="note" id="searchNow"></p></div>
-  </div>
-</section>
-
-<section id="trials" class="wide" data-shot="plan" data-mode="inspect">
-  <div class="col panel">
-    <h2>Thirty runs, <span id="onTimeN"></span> on time</h2>
-    <p>Each method ran ten times with seeds 1 to 10 and exactly 3000 routes per run. Pick a dot to lay that route on the board.</p>
-    <div class="chart" id="dots"></div>
-    <p class="note" id="dotNow" aria-live="polite"></p>
-    <div class="scroll"><table id="sum"></table></div>
-  </div>
-</section>
-
-<section id="shift" class="wide" data-shot="order" data-mode="run">
-  <div class="col panel">
-    <h2>Change the job and see if it still finishes</h2>
-    <div class="row"><button class="btn" data-preset="brief">As in the assignment</button><button class="btn" data-preset="six">6 s handling</button><button class="btn" data-preset="real">Add acceleration</button></div>
+    <h2 class="shine">Change the job and watch the stacks</h2>
+    <div class="seg" role="group" aria-label="Presets"><button data-preset="brief">Assignment</button><button data-preset="six">6 s handling</button><button data-preset="real">Real acceleration</button></div>
     <div id="knobs"></div>
-    <div class="chart" id="bars"></div>
     <p id="shiftText" aria-live="polite"></p>
+    <div class="chart" id="bars"></div>
   </div>
 </section>
 
-<section id="file" data-shot="end" data-mode="run">
-  <div class="col">
-    <h2>Send this order to the machine</h2>
-    <p>Ant colony optimisation, seed 1. It travels 23.88% less than always going to the nearest hole, and saves <b data-v="saved"></b> minutes on 480 boards.</p>
+<section id="file" data-scrim="b">
+  <div class="close">
+    <h2 class="shine">Use the ant colony order<svg class="crown" viewBox="0 0 32 26" aria-hidden="true"><use href="#crown"/></svg></h2>
     <p class="orderline" id="orderLine"></p>
+    <p><b data-v="acoLen"></b> mm of travel and <b data-v="acoMin"></b> minutes for the job, <b data-v="acoEarly"></b> minutes early. It was also the steadiest search: all ten runs finish on time.</p>
     <div class="row"><button class="btn main" id="dl">Download drill file</button><button class="btn" id="copy">Copy the order</button></div>
-    <p class="note">The file is a standard Excellon drill program with the holes listed in this order. Check it in a viewer before using it on a real machine.</p>
-    <footer>
-      <p>KKMM4843 AI in Manufacturing, Universiti Kebangsaan Malaysia. Hole data comes from TSPLIB pcb442 (Reinelt, 1991). “Shortest possible” was checked with an exact Held-Karp search.</p>
-      <p><a href="https://github.com/Minghui2003/PCB_Drilling_ACO_PSO_GA_A202101">Python code and all results</a></p>
-    </footer>
   </div>
+  <footer>
+    <p>Made by Wong Ming Hui<span class="matric"> (A202101)</span> for KKMM4843 AI in Manufacturing, Universiti Kebangsaan Malaysia. <a href="https://github.com/Minghui2003/PCB_Drilling_ACO_PSO_GA_A202101">Read the Python code and all results</a>.</p>
+    <p>Holes come from TSPLIB pcb442 (Reinelt, 1991). An exact Held-Karp search confirms that no order is shorter than the ant colony route. The parts on the finished board are illustrative.</p>
+  </footer>
 </section>
 </main>
 
-<div id="dro" role="group" aria-label="Machine readout">
-  <div class="f name"><span>Route</span><b id="dRoute"></b></div>
-  <div class="f"><span>X</span><b id="dX"></b></div><div class="f"><span>Y</span><b id="dY"></b></div><div class="f z"><span>Z</span><b id="dZ"></b></div>
-  <div class="f sp"><span>Speed</span><b id="dV"></b></div>
-  <div class="f"><span>Travel</span><b id="dL"></b></div><div class="f"><span>Holes</span><b id="dH"></b></div><div class="f"><span>Clock</span><b id="dT"></b></div>
-  <div class="f ph"><span>Doing</span><b id="dP"></b></div>
-  <div class="ctl"><button id="play" class="btn">Pause</button><button id="trace" class="btn">Ray trace</button><label class="gfx"><span class="sr">Graphics</span><select id="gfx"><option value="auto">Graphics: auto</option><option value="high">High</option><option value="mid">Medium</option><option value="low">Low</option></select></label></div>
-</div>
 <div id="msg" role="status"></div>
-<noscript><style>#stage{background:url(poster.jpg) center/cover}#dro{display:none}</style></noscript>
+<noscript><style>#stage{background:url(poster.jpg) center/cover}#dock{display:none}</style></noscript>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

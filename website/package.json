@@ -12,10 +12,9 @@
     "vite": "^8.4.6"
   },
   "dependencies": {
-    "@fontsource-variable/mona-sans": "^6.0.1",
+    "@fontsource-variable/hanken-grotesk": "^6.0.1",
     "n8ao": "^2.1.2",
     "postprocessing": "^6.39.6",
-    "three": "^0.188.0",
-    "three-mesh-bvh": "^0.10.1"
+    "three": "^0.188.0"
   }
 }
