@@ -14,8 +14,8 @@ export const SHOTS = {
 };
 
 export const TIERS = {
-  low: { dpr: 1, ao: 0, mirror: 0, shadow: 1024, bloom: false },
-  mid: { dpr: 1, ao: 1, mirror: 512, shadow: 2048, bloom: true },
+  low: { dpr: 1, alt: true, ao: 0, mirror: 0, shadow: 1024, bloom: false },
+  mid: { dpr: 1, alt: true, ao: 1, mirror: 512, shadow: 2048, bloom: true },
   high: { dpr: 1.5, ao: 2, mirror: 1024, shadow: 2048, bloom: true },
 };
 

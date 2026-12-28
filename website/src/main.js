@@ -196,7 +196,7 @@ function loop(now) {
   if (stage && !lost) {
     if (tracing) { if (tracer?.on) { const n = tracer.step(); text(traceBtn, n >= tracer.max ? 'Ray traced' : `Tracing ${Math.floor((n / tracer.max) * 100)}%`); } readout(p); return; }
     const moving = stage.frame(dt), busy = drawStage(p, dt), active = moving || busy || stage.dirty || blend < 1 || (mode === 'run' && run.play);
-    if (active || wake > 0) { wake--; stage.dirty = false; stage.render(); if (active && raw < 0.5) { acc += raw; cnt++; } }
+    if (!probing(raw) && (active || wake > 0)) { wake--; stage.dirty = false; stage.render(); if (active && raw < 0.5) { acc += raw; cnt++; } }
     if (cnt >= 45) { tune((acc / cnt) * 1000); acc = cnt = 0; }
     let on = 0; if (leadStep && stage.view.p.distanceTo(stage.shot.p) < 0.8) { const o = { table: stage.m.table, carriage: stage.m.carriage }[leadStep.dataset.on], v = new THREE.Vector3(...leadStep.dataset.at.split(',').map(Number)); if (o) v.add(o.position); const [x, y] = stage.project(v), b = $('h2', leadStep).getBoundingClientRect(); on = 1; const l = $('line', lead), c = $('circle', lead); l.setAttribute('x1', Math.min(b.right + 14, x)); l.setAttribute('y1', b.top + b.height / 2); l.setAttribute('x2', x); l.setAttribute('y2', y); c.setAttribute('cx', x); c.setAttribute('cy', y); }
     lead.style.opacity = on;
@@ -205,9 +205,24 @@ function loop(now) {
 }
 // lowers the resolution first, then the effects, until the page runs smoothly
 const ORDER = ['low', 'mid', 'high'];
+let limit = 1000 / 60, probe = null;
 function tune(ms) {
   if (!auto) return;
-  if (ms > 24) { if (++slowHits < 2) return; slowHits = 0; if (stage.scale > 0.72) stage.size(undefined, undefined, stage.scale - 0.14); else { const i = ORDER.indexOf(stage.tier); if (i > 0) { stage.scale = 1; stage.setTier(ORDER[i - 1]); } else if (stage.scale > 0.5) stage.size(undefined, undefined, stage.scale - 0.1); } wake = 3; } else slowHits = 0;
+  if (ms < limit * 0.7) limit = Math.max(1000 / 60, ms);
+  if (ms <= Math.max(21, limit * 1.25)) { slowHits = 0; return; }
+  if (++slowHits < 2) return;
+  slowHits = 0; probe = { ms, t: [] };
+}
+// skips drawing for a few frames: if the display is still this slow, drawing is not the cause and the picture keeps its quality
+function probing(raw) {
+  if (!probe) return false;
+  probe.t.push(raw * 1000); if (probe.t.length < 12) return true;
+  const idle = probe.t.slice(4).sort((a, b) => a - b)[4], { ms } = probe; probe = null; wake = 3;
+  if (idle > ms * 0.8) { limit = idle; return false; }
+  limit = Math.max(1000 / 60, idle);
+  if (stage.scale > 0.8) stage.size(undefined, undefined, stage.scale - 0.15);
+  else { const i = ORDER.indexOf(stage.tier); if (i > 0) { stage.scale = 1; stage.setTier(ORDER[i - 1]); } }
+  return false;
 }
 function guess() {
   const gl = document.createElement('canvas').getContext('webgl2'); if (!gl) return null;
@@ -216,7 +231,7 @@ function guess() {
   if (isSmall() || /mali|adreno|powervr|intel(?!.*arc)|radeon\(tm\) graphics|vega/i.test(n)) return 'mid';
   return 'high';
 }
-$('#gfx').onchange = (e) => { auto = e.target.value === 'auto'; if (!stage) return; stopTrace(); stage.scale = 1; stage.setTier(auto ? guess() : e.target.value); wake = 3; };
+$('#gfx').onchange = (e) => { auto = e.target.value === 'auto'; if (!stage) return; stopTrace(); probe = null; stage.scale = 1; stage.setTier(auto ? guess() : e.target.value); wake = 3; };
 
 let lost = false;
 const noGL = () => { $('#stage').style.background = 'url(poster.jpg) 60% center/cover'; $('#gl').hidden = true; traceBtn.hidden = true; $('.gfx').hidden = true; };

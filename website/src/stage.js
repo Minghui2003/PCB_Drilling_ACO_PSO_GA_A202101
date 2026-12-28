@@ -100,7 +100,7 @@ export class Stage {
     this.w = w; this.h = h; this.scale = scale; if (!w) return;
     const r = Math.min(window.devicePixelRatio || 1, this.q.dpr) * scale;
     this.gl.setPixelRatio(r); this.gl.setSize(w, h, false); this.composer.setPixelRatio(r); this.composer.setSize(w, h);
-    this.dirty = true;
+    this.dirty = this.full = true;
   }
   lookFrom(p, t, f, k = 0) { this.shot.k = k; this.shot.p.copy(p); this.shot.t.copy(t); this.shot.f = f; }
   frame(dt, snap = false) {
@@ -120,7 +120,11 @@ export class Stage {
   render() {
     const cam = this.useMacro ? this.macroCam : this.cam, sc = this.useMacro ? this.macro.scene : this.scene;
     this.ao.scene = sc; this.ao.camera = cam; this.ao.configuration.aoRadius = this.useMacro ? 1.4 : 0.9;
-    if (!this.useMacro && this.q.mirror) {
+    if (this.useMacro !== this.wasMacro) { this.wasMacro = this.useMacro; this.full = true; }
+    // lighter tiers redraw shadows and reflections on alternate frames, which keeps weak graphics chips at full frame rate
+    const all = this.full || !this.q.alt, even = (this.tick = (this.tick ?? 0) + 1) % 2 === 0; this.full = false;
+    this.gl.shadowMap.autoUpdate = all || even;
+    if (!this.useMacro && this.q.mirror && (all || !even)) {
       this.scene.updateMatrixWorld(); const near = this.view.p.distanceTo(this.view.t) < 13;
       this.topMirror.render(this.gl, this.scene, cam, [this.m.board, this.m.nextBoard, this.cyc]);
       if (!near || this.q.dpr > 1) this.floorMirror.render(this.gl, this.scene, cam, [this.cyc]); else this.floorMirror.u.k.value = 0;

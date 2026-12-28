@@ -82,7 +82,7 @@ footer{margin-top:26px;padding-top:18px;border-top:1px solid var(--line);font-si
   .tall{height:300svh}.pin{top:48svh;height:calc(52svh - var(--dro));padding:18px 0 8px;align-items:flex-start;overflow:hidden}.pin .note{display:none}.pin .col{gap:9px}.pin p{font-size:15px}#drillSteps{gap:0;font-size:14.5px}#drillSteps li{padding:3px 0}.mini dd{font-size:18px}
   .f{min-width:0;padding-right:14px}.f.name,.f.ph,.f:nth-child(2),.f:nth-child(3){display:none}.f{padding-right:10px}.f span{font-size:12px}.f b{font-size:14px}.ctl{gap:6px}#dro .btn{font-size:13px;padding:0 9px;min-width:0;white-space:nowrap}
   .map{display:none}#knobs{grid-template-columns:1fr}
-  .btn,.seg button{padding:0 11px}.seg button{font-size:14px}.picks button{gap:10px;padding:9px 10px}#msg{bottom:auto;top:calc(48svh - 50px)}
+  .btn,.seg button{padding:0 11px}.seg{display:flex;width:100%}.seg button{flex:1 1 auto;min-width:0;white-space:normal;padding:0 6px;font-size:14px}.picks button{grid-template-columns:minmax(0,1fr) auto auto;gap:8px;padding:9px 8px}#msg{bottom:auto;top:calc(48svh - 50px)}
 }
 @media (max-width:1000px) and (orientation:landscape){#stage{height:52svh}main{padding-top:52svh}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
