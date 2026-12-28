@@ -159,8 +159,8 @@ Runtimes depend on the computer. Distances are fixed by the seeds and will match
 ```
 main.py                  ACO, PSO, GA, NN baseline, validation, tables, figures
 animate.py               drill-path animation clips
-results/                 trials.csv (30 trials), summary.csv, results.json, figures, MP4 clips
-dashboard/               earlier results page + extra benchmark script
+results/                 trials.csv (30 trials), summary.csv, results.json, terminal output, figures, MP4 clips
+dashboard/               extra benchmark script (SA, tabu, 2-opt, random search)
 website/                 source of the live 3D website (three.js)
 docs/                    built website, served by GitHub Pages
 docs/img/                pictures and clips of the website used in this README
@@ -170,4 +170,4 @@ docs/img/                pictures and clips of the website used in this README
 
 - Reinelt, G. (1991). TSPLIB: A traveling salesman problem library. *ORSA Journal on Computing*, 3(4), 376–384. Instance `pcb442`.
 - KKMM4843 AI in Manufacturing course materials, UKM.
-- three.js (MIT licence) for the 3D website and dashboard.
+- three.js (MIT licence) for the 3D website.
