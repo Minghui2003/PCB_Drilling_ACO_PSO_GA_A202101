@@ -70,6 +70,7 @@ footer{margin-top:26px;padding-top:18px;border-top:1px solid var(--line);font-si
 #msg{position:fixed;z-index:11;right:max(4vw,16px);bottom:calc(var(--dro) + 14px);background:var(--ink);color:#fff;padding:9px 14px;border-radius:5px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none}#msg.on{opacity:1}
 @media (max-width:1320px){.gfx{display:none}}
 @media (max-width:1180px){.f.sp,.f.z,.f.ph{display:none}nav{gap:14px}}
+@media (min-width:1001px) and (max-width:1320px){.hero .col{width:38vw}.hero .lead{font-size:18px}}
 @media (max-width:1000px){
   :root{--dro:58px}
   html{scroll-padding-top:48svh}

@@ -108,7 +108,7 @@ export class Stage {
     const before = v.p.distanceToSquared(s.p) + v.t.distanceToSquared(s.t) + e(v.f, s.f) + e(v.k, s.k) + e(this.orbit[0], this.orbitNow[0]) + e(this.orbit[1], this.orbitNow[1]);
     v.p.lerp(s.p, k); v.t.lerp(s.t, k); v.f += (s.f - v.f) * k; v.k += (s.k - v.k) * k; const fx = v.k * this.m.carriage.position.x; for (const i of [0, 1]) this.orbitNow[i] += (this.orbit[i] - this.orbitNow[i]) * k;
     for (const cam of [this.cam, this.macroCam]) {
-      const macro = cam === this.macroCam, asp = this.w / this.h, tight = asp < 1.25 ? Math.min(1.9, 1.25 / asp) : 1;
+      const macro = cam === this.macroCam, asp = this.w / this.h, tight = asp < 1.25 ? Math.min(1.9, 1.25 / asp) : Math.max(1, Math.min(1.14, 1.9 / asp));
       const sp = new THREE.Spherical().setFromVector3(macro ? new THREE.Vector3(2.6, 3.0, 17) : v.p.clone().sub(v.t));
       sp.theta += this.orbitNow[0]; sp.phi = THREE.MathUtils.clamp(sp.phi + this.orbitNow[1], 0.02, 1.52); sp.radius *= tight; if (!macro) this.dist = sp.radius;
       const t = macro ? new THREE.Vector3(0, 0.1, 0) : v.t; const c = macro ? t : t.clone().setX(t.x + fx); cam.position.setFromSpherical(sp).add(c); cam.lookAt(c);

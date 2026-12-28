@@ -59,6 +59,20 @@ void main(){ ivec2 px=ivec2(gl_FragCoord.xy); s0=uint(px.x)*1973u+uint(px.y)*927
   if(any(isnan(L))||any(isinf(L))) L=vec3(0.); vec4 a=texelFetch(prev,px,0); gl_FragColor=vec4(a.rgb+L,a.a+1.); }`;
 }
 
+// what each pixel looks at (normal and distance), so the noise filter never smears across an edge
+const guideMat = () => new THREE.ShaderMaterial({ side: THREE.DoubleSide,
+  vertexShader: 'varying vec3 vN; varying float vD;\n#include <common>\nvoid main(){\n#include <beginnormal_vertex>\n#include <defaultnormal_vertex>\nvN=normalize(transformedNormal);\n#include <begin_vertex>\n#include <project_vertex>\nvD=-mvPosition.z; }',
+  fragmentShader: 'varying vec3 vN; varying float vD; void main(){ gl_FragColor=vec4(normalize(gl_FrontFacing?vN:-vN),vD); }' });
+// edge-aware blur, run a few times with a growing step; it fades out as real samples arrive
+const smoothFrag = `uniform sampler2D t, g; uniform vec2 px; uniform float stp, sig, first; varying vec2 vUv;
+vec3 get(vec2 u){ vec4 a=texture2D(t,u); if(first>.5){ vec3 c=a.rgb/max(a.a,1.); return c/(1.+dot(c,vec3(.3,.6,.1))); } return a.rgb; }
+void main(){ vec3 c0=get(vUv); vec4 g0=texture2D(g,vUv); vec3 m=vec3(0.); float mw=0.;
+  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 u=vUv+vec2(x,y)*px*stp; vec4 q=texture2D(g,u); float w=step(.9,dot(q.xyz,g0.xyz))*step(abs(q.w-g0.w),.02*g0.w)+1e-4; m+=get(u)*w; mw+=w; } m/=mw;
+  vec3 s=vec3(0.); float sw=0.; float l=dot(m,vec3(.3,.6,.1)), k=sig*(l+.04);
+  for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){ vec2 u=vUv+vec2(x,y)*px*stp; vec3 c=get(u); vec4 q=texture2D(g,u);
+    float w=exp(-float(x*x+y*y)*.35)*pow(max(dot(q.xyz,g0.xyz),0.),48.)*exp(-abs(q.w-g0.w)/(.004*g0.w*stp+.01))*exp(-dot(c-m,c-m)/(k*k))+(x==0&&y==0?1e-3:0.); s+=c*w; sw+=w; }
+  gl_FragColor=vec4(s/sw,1.); }`;
+
 export class Tracer {
   constructor() { this.on = false; this.max = 500; this.quad = new FullScreenQuad(); }
   async start(stage) {
@@ -73,7 +87,7 @@ export class Tracer {
         keyDir: stage.key.position.clone().sub(stage.key.target.position).normalize(), keyE: C([stage.key.color.r, stage.key.color.g, stage.key.color.b]).multiplyScalar(stage.key.intensity),
         rimDir: stage.rim.position.clone().normalize(), rimE: C([stage.rim.color.r, stage.rim.color.g, stage.rim.color.b]).multiplyScalar(stage.rim.intensity), floorCol: C([M.floor.color.r, M.floor.color.g, M.floor.color.b]),
       }).map(([k, value]) => [k, { value }])) });
-      this.show = new THREE.ShaderMaterial({ vertexShader: quadVert, depthTest: false, depthWrite: false, uniforms: { t: { value: null } }, fragmentShader: `uniform sampler2D t; varying vec2 vUv; void main(){ vec4 a=texture2D(t,vUv); vec3 c=a.rgb/max(a.a,1.); vec2 d=vUv-.5; c*=1.-.16*smoothstep(.15,.62,dot(d,d)*1.6); gl_FragColor=vec4(c,1.); #include <tonemapping_fragment>
+      this.show = new THREE.ShaderMaterial({ vertexShader: quadVert, depthTest: false, depthWrite: false, uniforms: { t: { value: null }, s: { value: null }, k: { value: 0 } }, fragmentShader: `uniform sampler2D t, s; uniform float k; varying vec2 vUv; void main(){ vec4 a=texture2D(t,vUv); vec3 c=a.rgb/max(a.a,1.); if(k<1.){ vec3 q=texture2D(s,vUv).rgb; q/=max(1.-dot(q,vec3(.3,.6,.1)),.02); c=mix(q,c,k); } vec2 d=vUv-.5; c*=1.-.16*smoothstep(.15,.62,dot(d,d)*1.6); gl_FragColor=vec4(c,1.); #include <tonemapping_fragment>
         #include <colorspace_fragment>
         }`.replace('gl_FragColor=vec4(c,1.); #', 'gl_FragColor=vec4(c,1.);\n#') });
     }
@@ -81,10 +95,13 @@ export class Tracer {
     u.bvh.value.updateFrom(this.bvh); u.nrm.value = this.nrm; u.over.value = this.ovr.texture; u.invProj.value.copy(cam.projectionMatrixInverse); u.camW.value.copy(cam.matrixWorld); u.res.value.set(w, h);
     stage.m.board.updateWorldMatrix(true, false); u.boardInv.value.copy(stage.m.board.matrixWorld).invert();
     u.focus.value = stage.dist; u.lens.value = u.focus.value * 0.0022;
-    if (!this.rt || this.rt[0].width !== w || this.rt[0].height !== h) { this.rt?.forEach((r) => r.dispose()); this.rt = [0, 1].map(() => new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false })); }
+    if (!this.rt || this.rt[0].width !== w || this.rt[0].height !== h) { this.rt?.forEach((r) => r.dispose()); this.rt = [0, 1].map(() => new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false })); this.guide?.dispose(); this.guide = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.sm?.forEach((r) => r.dispose()); this.sm = [0, 1].map(() => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false })); }
+    this.smooth ??= new THREE.ShaderMaterial({ vertexShader: quadVert, fragmentShader: smoothFrag, depthTest: false, depthWrite: false, toneMapped: false, uniforms: { t: { value: null }, g: { value: null }, px: { value: new THREE.Vector2() }, stp: { value: 1 }, sig: { value: 1 }, first: { value: 1 } } });
+    { const sc = stage.scene, bg = sc.background, sh = gl.shadowMap.autoUpdate; sc.background = null; sc.overrideMaterial = this.gm ??= guideMat(); gl.shadowMap.autoUpdate = false; gl.setRenderTarget(this.guide); gl.setClearColor(0, 0); gl.clear(); gl.render(sc, cam); gl.setRenderTarget(null); sc.overrideMaterial = null; sc.background = bg; gl.shadowMap.autoUpdate = sh; }
     for (const r of this.rt) { gl.setRenderTarget(r); gl.setClearColor(0, 0); gl.clear(); } gl.setRenderTarget(null);
-    this.n = 0; this.tile = 0; this.div = 4; this.per = 1; this.t = performance.now(); this.on = true;
+    this.n = 0; this.tile = 0; this.div = 4; this.per = 1; this.max = 500; this.seen = 0; this.on = true;
     this.quad.material = this.mat; await gl.compileAsync?.(new THREE.Scene().add(new THREE.Mesh(this.quad._mesh?.geometry ?? new THREE.PlaneGeometry(2, 2), this.mat)), cam);
+    this.t = this.t0 = performance.now();
   }
   collect(stage) {
     stage.scene.updateMatrixWorld(true); const pos = [], nor = [], names = (this.names = Object.keys(stage.M)), v = new THREE.Vector3(), I = new THREE.Matrix4(), W = new THREE.Matrix4(), Nm = new THREE.Matrix3();
@@ -110,7 +127,7 @@ export class Tracer {
   }
   step() {
     if (!this.on) return 0; const gl = this.stage.gl, now = performance.now(), dt = now - this.t; this.t = now;
-    if (dt < 28 && this.per < this.div * this.div * 2) this.per++; else if (dt > 60 && this.per > 1) this.per = Math.max(1, this.per >> 1);
+    if (dt < 70 && this.per < this.div * this.div * 3) this.per++; else if (dt > 160 && this.per > 1) this.per = Math.max(1, this.per >> 1);
     if (this.n < this.max) {
       const u = this.mat.uniforms, w = this.rt[0].width, h = this.rt[0].height, d = this.div, auto = gl.autoClear; gl.autoClear = false;
       for (let k = 0; k < this.per; k++) {
@@ -119,6 +136,13 @@ export class Tracer {
         if (++this.tile === d * d) { this.tile = 0; this.n++; this.rt.reverse(); if (this.n >= this.max) break; }
       }
       gl.setRenderTarget(null); gl.autoClear = auto;
+    }
+    if (this.n >= 6 && this.max === 500) this.max = Math.round(Math.min(499, Math.max(96, (75000 * this.n) / (now - this.t0)))); // about 75 s on slower graphics chips
+    if (this.n > 0 && this.n !== this.seen) {
+      this.seen = this.n; const s = this.smooth.uniforms, k = (this.show.uniforms.k.value = Math.min(1, this.n / 400));
+      if (k < 1) { s.g.value = this.guide.texture; s.px.value.set(1 / this.guide.width, 1 / this.guide.height); s.t.value = this.rt[0].texture; s.first.value = 1;
+        for (let i = 0; i < 4; i++) { s.stp.value = 1 << i; s.sig.value = Math.max(0.12, 2.6 / Math.sqrt(this.n)) / (1 + i * 0.6); gl.setRenderTarget(this.sm[0]); this.quad.material = this.smooth; this.quad.render(gl); this.sm.reverse(); s.t.value = this.sm[1].texture; s.first.value = 0; }
+        gl.setRenderTarget(null); this.show.uniforms.s.value = this.sm[1].texture; }
     }
     if (this.n > 0) { this.show.uniforms.t.value = this.rt[0].texture; this.quad.material = this.show; this.quad.render(gl); }
     return this.n;
